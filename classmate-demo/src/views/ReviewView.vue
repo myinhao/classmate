@@ -65,7 +65,7 @@ async function answer(item: ReviewItem, remembered: boolean) {
 
 /** 打分写 SRS 状态：先拍快照，再由右下角「撤销」回退 */
 function grade(itemId: string, remembered: boolean) {
-  const item = allItems.value.find((entry) => entry.id === itemId)
+  const item = allItems.value.find((entry) => entry.id === itemId) ?? due.value[0]
   if (!item) return
   const before = { stage: item.stage, dueAt: item.dueAt, mastered: item.mastered }
   void answer(item, remembered)
@@ -87,6 +87,7 @@ usePageCommands(() => [
     title: '记住了',
     group: '页面 · 复习',
     utterances: ['记住了', '会了', '这题会了'],
+    confirm: 'voice',
     when: () => due.value.length > 0,
     run: (args) => grade(String(args.itemId ?? ''), true),
   },

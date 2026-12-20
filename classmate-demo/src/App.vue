@@ -5,8 +5,10 @@ import { textbookMeta } from '@/mock/textbook'
 import { studentProfile } from '@/mock/review'
 import { globalCommands } from '@/core/command/global'
 import { clearUndo, register } from '@/core/command/registry'
+import { ui } from '@/core/ui'
 import HomeOrb from '@/components/HomeOrb.vue'
 import CommandPalette from '@/components/CommandPalette.vue'
+import AgentPanel from '@/components/AgentPanel.vue'
 import SafetyDock from '@/components/SafetyDock.vue'
 import VoiceFeedback from '@/components/VoiceFeedback.vue'
 
@@ -29,7 +31,7 @@ const activeLabel = computed(() => navs.find((nav) => nav.match(route.path))?.la
 </script>
 
 <template>
-  <div class="app-shell">
+  <div class="app-shell" :class="{ 'app-shell--agent': ui.agentOpen }">
     <header class="site-header">
       <div class="site-header__inner">
         <RouterLink to="/" class="brand">
@@ -74,15 +76,27 @@ const activeLabel = computed(() => navs.find((nav) => nav.match(route.path))?.la
       </div>
     </footer>
 
-    <!-- iPhone 式主入口 + 命令面板 + 安全键 + 反馈条 -->
+    <!-- iPhone 式主入口 + 命令面板 + 安全键 + 反馈条 + Agent 对话 -->
     <HomeOrb />
     <SafetyDock />
     <CommandPalette />
+    <AgentPanel />
     <VoiceFeedback />
   </div>
 </template>
 
 <style scoped>
+.app-shell {
+  transition: padding-right 0.18s ease;
+}
+
+/* 桌面：Agent 面板常驻右侧，内容区让出 340px，不遮挡页面 */
+@media (min-width: 961px) {
+  .app-shell--agent {
+    padding-right: 340px;
+  }
+}
+
 .site-header {
   position: sticky;
   top: 0;

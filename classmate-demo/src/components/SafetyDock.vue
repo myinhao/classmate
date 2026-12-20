@@ -16,7 +16,7 @@ const actions = [
 </script>
 
 <template>
-  <div class="dock" role="toolbar" aria-label="安全控件">
+  <div class="dock" :class="{ 'dock--shift': ui.agentOpen }" role="toolbar" aria-label="安全控件">
     <button
       v-for="action in actions"
       :key="action.id"
@@ -96,6 +96,12 @@ const actions = [
   height: 6px;
   border-radius: 50%;
   background: var(--danger);
+}
+
+@media (min-width: 961px) {
+  .dock--shift {
+    right: 360px;
+  }
 }
 
 @media (max-width: 640px) {

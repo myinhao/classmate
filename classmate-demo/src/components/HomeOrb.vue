@@ -2,12 +2,12 @@
 import { computed, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { dispatch } from '@/core/command/registry'
-import { notify, openPalette, ui } from '@/core/ui'
+import { notify, openAgent, openPalette, requestVoice, ui } from '@/core/ui'
 
 /**
  * iPhone 式主入口：把「回首页 / 说话 / 命令面板 / 打断」四件事收在一个圆点上。
- * 短按归位、长按按住说话、上滑命令面板、说话中再按即打断。
- * 本轮不接 ASR：长按只进入聆听态并给出「语音未接入」提示，随后打开命令面板兜底。
+ * 短按归位、长按说话、上滑命令面板、说话中再按即打断。
+ * 语音输入由 Agent 面板的 Web Speech API 负责，长按只负责打开面板并发起一次录音。
  */
 const route = useRoute()
 const router = useRouter()
@@ -29,19 +29,17 @@ function clearTimer() {
 
 function startVoice() {
   if (!ui.micOn) {
-    notify('麦克风未开启，先点右下角麦克风；已为你打开命令面板', 'warn')
-    openPalette()
+    notify('麦克风未开启，先点右下角麦克风；已为你打开对话', 'warn')
+    openAgent()
     return
   }
-  ui.orbPhase = 'listening'
-  notify('正在聆听…（本轮只注册命令接口，未接 ASR）')
+  requestVoice()
+  notify('正在听…说「看大纲」或「下一步」')
 }
 
 function endVoice() {
   if (ui.orbPhase !== 'listening') return
   ui.orbPhase = 'idle'
-  notify('语音通道尚未接入，已用命令面板代替', 'warn')
-  openPalette()
 }
 
 function onPointerDown(event: PointerEvent) {
@@ -109,7 +107,7 @@ onUnmounted(clearTimer)
 </script>
 
 <template>
-  <div class="orb-wrap">
+  <div class="orb-wrap" :class="{ 'orb-wrap--shift': ui.agentOpen }">
     <span v-if="ui.micOn && listening" class="orb__rec">
       <span class="orb__rec-dot pulse"></span>
       录音中
@@ -154,6 +152,12 @@ onUnmounted(clearTimer)
 
 .orb-wrap > * {
   pointer-events: auto;
+}
+
+@media (min-width: 961px) {
+  .orb-wrap--shift {
+    right: 360px;
+  }
 }
 
 .orb {

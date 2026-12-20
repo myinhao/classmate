@@ -63,10 +63,11 @@ footer{border-top:1px solid var(--line);padding-top:20px;color:var(--ink-3);font
 
 <header class="hero">
   <div class="kicker">执行单已落地 · 自查通过</div>
-  <h1>106 → 48：<span class="thin">两轮按钮收敛与文字精简已在 demo 上落地</span></h1>
+  <h1>106 → 48：<span class="thin">两轮按钮收敛 + 文字精简 + Agent 对话面板</span></h1>
   <p class="lede">
     第一轮按审计执行单把页面内控件从 106 降到 60；第二轮在 60 的基础上再收敛到 48：删掉成对出现的行内按钮、把 4 份单题 OCR 原文合并为 1 份、去掉 3 个只填文本框的示例 chip 与 1 个演示折叠。
     同时按「页面不要文字性描述」清掉了段落式介绍、功能解释、引导语与说明页大段文字，保留按钮与字段名、状态与错误、无障碍标签、题目内容、来源与免责声明。
+    最后新增右侧 Agent 对话面板（页面内控件数不变，全局区 +3）。
   </p>
   <div class="chips">
     <span class="chip strong">自查日期：2026-12-21</span>
@@ -82,7 +83,7 @@ footer{border-top:1px solid var(--line);padding-top:20px;color:var(--ink-3);font
   <div class="grid">
     <div class="metric"><div class="v">106 → 48</div><div class="l">页面内控件（审计口径）</div><div class="d">−58 / −55%</div></div>
     <div class="metric"><div class="v">22 → 6</div><div class="l">拍照识题完成态</div><div class="d">−16 / −73%</div></div>
-    <div class="metric"><div class="v">113 → 57</div><div class="l">含导航 + 5 个安全键</div><div class="d">−50%</div></div>
+    <div class="metric"><div class="v">113 → 60</div><div class="l">含导航 + 5 个安全键 + 面板 3 个</div><div class="d">−47%</div></div>
     <div class="metric"><div class="v">7 → 4</div><div class="l">全局导航</div><div class="d">品牌 + 课程/刷题/复习</div></div>
   </div>
   <ol>
@@ -93,6 +94,7 @@ footer{border-top:1px solid var(--line);padding-top:20px;color:var(--ink-3);font
     <li><strong>搜题 11 → 4</strong>：示例 chip 变静态文字（点击只填文本框、不触发检索，进页已自动检索一次），结果卡仍是整卡可点。</li>
     <li><strong>主入口与 5 个安全键不动</strong>：返回（面包屑）、停止、麦克风（含录音指示）、撤销、静音、主入口圆形按钮全部保留，位置不变。</li>
     <li><strong>文字层面同步清干净</strong>：全站删掉段落式介绍、功能解释、引导语、重复提示、说明页大段文字；保留按钮与字段名、状态与错误提示、<code>aria-label</code>/<code>title</code>、题目与数学内容、来源与免责声明，以及主入口旁一行上手提示。</li>
+    <li><strong>Agent 面板只加 3 个控件：</strong>收起、麦克风、发送；页面内控件数保持 48 不变，最终可见控件 57 → 60。对话走同一张命令表，写状态的动作先确认、回执里可撤销。</li>
     <li><strong>三个同源问题仍在</strong>：课程搜索 0 死链、搜题来源 3 个真实平台、入库真写复习队列（复习页 3 → 7 张卡）——本轮回归验证均通过。</li>
   </ol>
 </section>
@@ -122,7 +124,8 @@ footer{border-top:1px solid var(--line);padding-top:20px;color:var(--ink-3);font
         <tr><td>全局导航</td><td class="n">7</td><td class="n">4</td><td class="n">4</td><td class="delta">−3</td><td>不动</td></tr>
         <tr><td>含导航</td><td class="n">113</td><td class="n">64</td><td class="n">52</td><td class="delta">−61</td><td>—</td></tr>
         <tr><td>新增安全键</td><td class="n">0</td><td class="n">+5</td><td class="n">+5</td><td class="delta">+5</td><td>不动</td></tr>
-        <tr><td><strong>最终可见控件</strong></td><td class="n"><strong>113</strong></td><td class="n"><strong>69</strong></td><td class="n"><strong>57</strong></td><td class="delta">−50%</td><td>完成态 131 → 60</td></tr>
+        <tr><td>Agent 对话面板（桌面展开）</td><td class="n">0</td><td class="n">0</td><td class="n">+3</td><td class="delta">+3</td><td>收起 / 麦克风 / 发送；收起态为 1 个侧边标签</td></tr>
+        <tr><td><strong>最终可见控件</strong></td><td class="n"><strong>113</strong></td><td class="n"><strong>69</strong></td><td class="n"><strong>60</strong></td><td class="delta">−47%</td><td>完成态 131 → 63</td></tr>
       </tbody>
     </table>
   </div>
@@ -416,7 +419,94 @@ npm run dev          # http://localhost:5173/</code></pre>
 </section>
 
 <section>
-  <h2><span class="num">07</span>交付物</h2>
+  <h2><span class="num">07</span>Agent 对话面板</h2>
+  <p>不新增页面、不动路由、不改设计 token：面板挂在 <code>App.vue</code>，与命令面板读同一张注册表。</p>
+
+  <div class="tw">
+    <table>
+      <thead><tr><th>维度</th><th>实现</th><th>为什么这样做</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>桌面布局</td>
+          <td>右侧 340px 常驻，可收起为 38×96 侧边标签；<code>.app-shell</code> 同步让出 <code>padding-right:340px</code>，主入口与安全键左移 340px</td>
+          <td>常驻但不遮挡内容；收起后只剩 1 个标签，不新建入口</td>
+        </tr>
+        <tr>
+          <td>窄屏</td>
+          <td>≤960px 变全屏浮层（<code>role="dialog" aria-modal="true"</code>），收起为右下 46×46 圆钮</td>
+          <td>底部空间已被安全键占用，全屏浮层最稳，不做手势</td>
+        </tr>
+        <tr>
+          <td>意图匹配</td>
+          <td><code>match.ts</code>：等值 1.0 → 包含 0.74–0.96 → 二元组 Dice × 0.72；取前 3</td>
+          <td>中文短句不需要分词；Dice 对「看下大纲」「我要看大纲」都稳定</td>
+        </tr>
+        <tr>
+          <td>执行门槛</td>
+          <td>最高分 ≥0.7 且与第二名差 ≥0.06 才执行</td>
+          <td>两条都满足才叫「听懂」；否则只复述 + 候选，不猜</td>
+        </tr>
+        <tr>
+          <td>低置信兜底</td>
+          <td>「没听准：「原话」」+ 最多 3 个候选按钮（无候选时给 3 条导航命令）</td>
+          <td>保证任何一句话都能落到一个可点项，且不改任何状态</td>
+        </tr>
+        <tr>
+          <td>回执</td>
+          <td>用户气泡（听到）→ 「已执行：命令名」（做到）→ 写状态时多一个「撤销」，点了变「· 已撤销」</td>
+          <td>撤销不新造栈，直接复用 <code>registry</code> 的 <code>undoDepth()</code> 与 <code>undoLast()</code></td>
+        </tr>
+        <tr>
+          <td>确认</td>
+          <td>命令带 <code>confirm</code>（<code>ocr.commit/commitAll</code>、<code>review.enqueue</code>、<code>review.grade.ok/fail</code>）时先出「确认执行」</td>
+          <td>写学习记录的动作不能一句话就落库；<code>review.grade.ok</code> 本轮补了 <code>confirm:'voice'</code></td>
+        </tr>
+        <tr>
+          <td>麦克风</td>
+          <td>Web Speech API（<code>SpeechRecognition</code> / <code>webkitSpeechRecognition</code>，<code>zh-CN</code>）；不支持则按钮 <code>disabled</code> 并给一行说明</td>
+          <td>不假装能识别；识别结果直接填入输入框并发送，失败提示改输入</td>
+        </tr>
+        <tr>
+          <td>无障碍</td>
+          <td>消息区 <code>role="log" aria-live="polite"</code>；展开聚焦输入框、收起聚焦侧边标签；Esc 收起；<code>aria-expanded</code>/<code>aria-controls</code>；全部控件 <code>:focus-visible</code> 描边</td>
+          <td>键盘可完整走完「输入 → 发送 → 候选/确认 → 撤销」</td>
+        </tr>
+        <tr>
+          <td>主入口联动</td>
+          <td>长按主入口 → <code>ui.voiceRequest+1</code> → 面板发起一次识别；麦克风关时只提示并打开面板</td>
+          <td>主入口仍是唯一入口；不再提示「语音未接入」</td>
+        </tr>
+        <tr>
+          <td>面板控件</td>
+          <td>输入框 + 收起 + 麦克风 + 发送；回执内按需出现「确认执行 / 撤销」</td>
+          <td>常驻控件 3 个，收起态 1 个</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>7.1 端到端验证（headless Chrome + CDP，1280×900）</h3>
+  <div class="tw">
+    <table>
+      <thead><tr><th>输入</th><th>页面</th><th>结果</th></tr></thead>
+      <tbody>
+        <tr><td>我要看大纲</td><td>首页</td><td class="ok">#/course，回执「已执行：看课程 / 看大纲」</td></tr>
+        <tr><td>回首页</td><td>课程</td><td class="ok">#/，回执「已执行：回到首页」</td></tr>
+        <tr><td>下一步</td><td>/question/ocr-q3</td><td class="ok">步骤从 0 → 1，回执「已执行：下一步」</td></tr>
+        <tr><td>记住了</td><td>/review</td><td class="ok">先出确认；确认后到期卡 3 → 2，回执带「撤销」</td></tr>
+        <tr><td>（点回执撤销）</td><td>/review</td><td class="ok">到期卡 2 → 3，回执追加「· 已撤销」</td></tr>
+        <tr><td>全部入库</td><td>/practice/ocr 完成态</td><td class="ok">先出确认；确认后已入库 4 题，回执带「撤销」</td></tr>
+        <tr><td>今天天气不错</td><td>任意</td><td class="ok">「没听准：「今天天气不错」」+ 3 个候选，URL 与状态都没变</td></tr>
+        <tr><td>（点候选「回到首页」）</td><td>任意</td><td class="ok">执行候选命令，回执「已执行：回到首页」</td></tr>
+        <tr><td>Esc / 点侧边标签</td><td>任意</td><td class="ok">收起后焦点在侧边标签；再展开焦点回输入框</td></tr>
+        <tr><td>390×844 窄屏</td><td>任意</td><td class="ok">面板为 390×844 全屏浮层，<code>role=dialog</code>、<code>aria-modal=true</code>，安全键不被遮挡</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">08</span>交付物</h2>
   <ul>
     <li>源码包：<code>classmate-demo-button-reduction.zip</code>（不含 node_modules / dist）</li>
     <li>改造后的工作副本：<code>classmate-demo/</code></li>

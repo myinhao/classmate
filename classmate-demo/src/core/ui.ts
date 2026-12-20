@@ -1,17 +1,23 @@
 import { reactive } from 'vue'
 
 /**
- * 全局界面状态：主入口相位、命令面板、麦克风 / 朗读开关、反馈条。
- * 说明：本轮只做「主入口 + 命令注册接口」，不接 ASR；
- * 因此 micOn 只表示开关与录音指示，orbPhase 进入 listening 后不会真的采音。
+ * 全局界面状态：主入口相位、命令面板、Agent 对话、麦克风 / 朗读开关、反馈条。
+ * 麦克风开关与 Agent 面板的录音状态共用：真实采集由 AgentPanel 里的 Web Speech API 负责，
+ * 不可用时面板会禁用麦克风并说明，不会假装在识别。
  */
 export type OrbPhase = 'idle' | 'listening' | 'thinking' | 'speaking'
 export type Tone = 'info' | 'warn'
 
+const wideScreen = typeof window !== 'undefined' && window.matchMedia('(min-width: 961px)').matches
+
 export const ui = reactive({
   paletteOpen: false,
+  /** Agent 对话：桌面常驻，窄屏默认收起 */
+  agentOpen: wideScreen,
+  /** 主入口长按时自增，Agent 面板据此开始一次语音输入 */
+  voiceRequest: 0,
   orbPhase: 'idle' as OrbPhase,
-  /** 麦克风开关（含录音指示），默认关闭 */
+  /** 麦克风开关（含录音指示） */
   micOn: false,
   /** 朗读开关：false 表示已静音，默认静音 */
   speakOn: false,
@@ -39,10 +45,28 @@ export function closePalette() {
   ui.paletteOpen = false
 }
 
+export function openAgent() {
+  ui.agentOpen = true
+}
+
+export function closeAgent() {
+  ui.agentOpen = false
+}
+
+export function toggleAgent() {
+  ui.agentOpen = !ui.agentOpen
+}
+
+/** 主入口长按 → 打开对话并发起一次语音输入 */
+export function requestVoice() {
+  ui.agentOpen = true
+  ui.voiceRequest += 1
+}
+
 export function toggleMic() {
   ui.micOn = !ui.micOn
   if (ui.micOn) {
-    notify('麦克风已开启（本轮只注册语音命令接口，未接 ASR）')
+    notify('麦克风已开启，在 Agent 面板里按住说话')
   } else {
     notify('麦克风已关闭，不再采集声音')
   }

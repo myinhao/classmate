@@ -12,8 +12,9 @@
 | 全局导航 | 7 | 4 | 4 |
 | 含导航 | 113 | 64 | 52 |
 | 含导航 + 5 个安全键 | 113 | 69 | 57 |
+| 含 Agent 面板 3 个控件（桌面展开态） | 113 | 69 | **60** |
 
-严格 DOM 口径（把整行/整卡可点也算进去）：页面内 66、含导航 70、含安全键 75。两口径差额 18 全部是整行/整卡入口，明细见报告 §01。
+严格 DOM 口径（把整行/整卡可点也算进去）：页面内 66、含导航 70。两口径差额 18 全部是整行/整卡入口，明细见报告 §01。
 
 ## 二、新增文件
 
@@ -102,9 +103,47 @@
 4. 失败兜底：匹配不到或低置信度时，直接 `openPalette()` 并把识别文本填进搜索框，保证任何一句话都能落到可点项。
 5. 语音回复：`ui.speakOn` 已存在（默认静音），接 TTS 时只需在 `dispatch` 成功后按该开关决定是否朗读。
 
-## 七、已知限制
+## 七、Agent 对话面板（本轮新增）
 
-- 本轮未接 ASR，长按主入口不会真的采集声音。
+### 7.1 文件
+
+| 文件 | 作用 |
+| --- | --- |
+| `src/components/AgentPanel.vue` | 面板本体：消息流、输入/麦克风/发送、确认与撤销回执、桌面常驻与窄屏全屏浮层 |
+| `src/core/command/match.ts` | 自然语言 → 命令匹配：等值 / 包含 / 二元组 Dice，输出分数与置信判断 |
+| `src/core/command/registry.ts` | 新增 `undoDepth()`，供面板判断「这次执行是否新增可撤销动作」 |
+| `src/core/ui.ts` | 新增 `agentOpen` / `openAgent` / `closeAgent` / `toggleAgent`；桌面默认展开 |
+| `src/core/command/global.ts` | 新增 `agent.toggle`（打开/收起对话）、`agent.ask`（对 Agent 说一句） |
+| `src/App.vue` | 挂载面板；`app-shell--agent` 在 ≥961px 时让出 340px |
+| `src/components/SafetyDock.vue`、`HomeOrb.vue` | 面板展开时左移 340px，避免被压住 |
+| `src/views/ReviewView.vue` | 给 `review.grade.ok` 补 `confirm:'voice'`；`grade()` 无 itemId 时默认取第一条到期项，让「记住了」可无参执行 |
+
+### 7.2 链路
+
+`输入/语音 → matchCommand(allCommands) → isConfident（≥0.7 且与第二名差 ≥0.06）→ dispatch(id, {}, 'tap')`
+
+- 不达标：只复述「没听准：「原话」」+ 最多 3 个候选按钮，不执行。
+- 达标但 `when()` 为假：回执「「X」现在不能执行」。
+- 带 `confirm` 的命令：先出「确认执行」，点击后才 dispatch；执行完回执带「撤销」。
+- 撤销复用注册表的撤销栈，点完回执追加「· 已撤销」，不新增 second 栈。
+
+### 7.3 无障碍与语音
+
+- 消息区 `role="log" aria-live="polite" aria-relevant="additions"`；面板 `aria-label="Agent 对话"`，窄屏为 `role="dialog" aria-modal="true"`。
+- 展开聚焦输入框，收起聚焦侧边标签（`aria-expanded` / `aria-controls` 同步）；Esc 收起；所有控件有 `:focus-visible` 描边。
+- 麦克风用 `SpeechRecognition` / `webkitSpeechRecognition`（`zh-CN`），识别结果填入输入框并自动发送；构造器不存在时按钮 `disabled`，下方一行「此浏览器不支持语音识别，请用输入框。」。
+- 主入口长按不再提示「语音未接入」：改为 `ui.voiceRequest += 1`，由面板发起一次识别；麦克风未开时只提示并打开对话。
+
+### 7.4 自查
+
+- `npm run build` 通过；9 条路由全部渲染。
+- 面板：桌面 1280 宽默认展开、内容区 `padding-right: 340px`；窄屏 390 宽收起为 46×46 圆钮，展开为 390×844 浮层。
+- 命令端到端：我要看大纲 → `#/course`；回首页 → `#/`；下一步 → 步骤 0→1；记住了 → 确认 → 到期 3→2 → 撤销 → 3；全部入库 → 确认 → 已入库 4；今天天气不错 → 没听准 + 3 候选且状态不变。
+- 键盘：输入框 Enter 提交；Esc 收起且焦点回到侧边标签；再展开焦点回输入框。
+
+## 八、已知限制
+
+- 语音只接了浏览器 Web Speech API（Chrome/Edge 可用，Firefox 与多数 Safari 版本不可用会显示禁用态）；离线、无麦克风或权限被拒时只能走输入框。
 - 精讲页「相关练习」实测为 4 条（执行单按 2 条估算），所以一次函数课是 15 → 7、含 chip 的课是 13 → 8，两条都低于目标值。
 - 视频文件仍缺（`public/media/manim` 未随包提供），「停止」只对存在的 `video/audio` 生效。
 - 仓库未装 `vue-tsc`，类型检查依赖编辑器；`npm run build` 通过。

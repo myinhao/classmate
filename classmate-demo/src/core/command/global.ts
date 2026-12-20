@@ -7,8 +7,10 @@ import {
 import type { CommandDef } from './types'
 import {
   notify,
+  openAgent,
   openPalette,
   stopAllMedia,
+  toggleAgent,
   toggleMic,
   toggleSpeak,
   ui,
@@ -61,6 +63,20 @@ export const globalCommands: CommandDef[] = [
     group: '系统',
     utterances: ['技术说明', '这个 demo 怎么做的'],
     run: () => router.push('/about'),
+  },
+  {
+    id: 'agent.toggle',
+    title: '打开 / 收起 Agent 对话',
+    group: '系统',
+    utterances: ['打开对话', '收起对话', '叫出助手', '关掉对话'],
+    run: () => toggleAgent(),
+  },
+  {
+    id: 'agent.ask',
+    title: '对 Agent 说一句',
+    group: '系统',
+    utterances: ['问助手', '我要提问'],
+    run: () => openAgent(),
   },
   {
     id: 'system.palette',

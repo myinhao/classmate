@@ -15,6 +15,11 @@ const undoStack = ref<{ label: string; run: UndoFn }[]>([])
 export const canUndo = computed(() => undoStack.value.length > 0)
 export const lastUndoLabel = computed(() => undoStack.value[undoStack.value.length - 1]?.label ?? '')
 
+/** 供对话面板判断「这一次执行是否新增了可撤销动作」 */
+export function undoDepth() {
+  return undoStack.value.length
+}
+
 let last = { key: '', at: 0 }
 
 export function register(def: CommandDef): string {
