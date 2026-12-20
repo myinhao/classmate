@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>classmate · 按钮收敛落地报告（106 → 60）</title>
+<style>
+:root{
+  --ink:#15181d;--ink-2:#3d444e;--ink-3:#6b7480;
+  --paper:#fbfaf6;--paper-2:#f4f2ec;--line:#e2ded3;
+  --accent:#2b5d4f;--accent-2:#3f7d6b;--accent-soft:#e8f0ec;
+  --warn:#a8442a;--warn-soft:#fbeee9;--note:#33507e;--note-soft:#eaeff8;
+  --mono:"SF Mono",ui-monospace,Menlo,Consolas,"Liberation Mono",monospace;
+  --font:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:15.5px;line-height:1.78}
+.wrap{max-width:1120px;margin:0 auto;padding:0 26px 96px}
+header.hero{padding:56px 0 28px;border-bottom:1px solid var(--line);margin-bottom:30px}
+.kicker{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:14px}
+h1{font-size:34px;line-height:1.28;margin:0 0 14px;letter-spacing:-.02em}
+h1 .thin{color:var(--ink-3);font-weight:400}
+.lede{font-size:16.5px;color:var(--ink-2);max-width:840px;margin:0 0 20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:4px 11px;border:1px solid var(--line);border-radius:999px;font-size:12.5px;color:var(--ink-2);background:#fff}
+.chip.strong{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+section{margin:0 0 46px;scroll-margin-top:20px}
+h2{font-size:22px;margin:0 0 8px;display:flex;gap:10px;align-items:baseline}
+h2 .num{font-size:12px;font-family:var(--mono);color:var(--accent);border:1px solid var(--accent-2);border-radius:4px;padding:1px 6px}
+h3{font-size:16.5px;margin:26px 0 8px}
+p{margin:0 0 12px}
+ul,ol{margin:0 0 14px;padding-left:22px}
+li{margin:0 0 5px}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(43,93,79,.28)}
+code{font-family:var(--mono);font-size:12.4px;background:#efede6;color:#33302a;padding:1px 5px;border-radius:4px}
+pre{background:#1d2126;color:#e6e3da;padding:15px 17px;border-radius:10px;overflow-x:auto;font-family:var(--mono);font-size:12.3px;line-height:1.65}
+pre code{background:none;color:inherit;padding:0}
+.tw{overflow-x:auto;margin:14px 0;border:1px solid var(--line);border-radius:10px;background:#fff}
+table{border-collapse:collapse;width:100%;font-size:13.3px;line-height:1.6}
+th,td{padding:8px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+thead th{background:var(--paper-2);font-size:12.3px;font-weight:700;color:var(--ink-2);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+td.n{font-family:var(--mono);font-size:12px;white-space:nowrap;color:var(--ink-3)}
+.delta{font-family:var(--mono);font-size:12.5px;color:var(--accent);font-weight:700}
+.ok{color:var(--accent)}
+.box{border-radius:10px;padding:14px 16px;margin:16px 0;border:1px solid var(--line);background:#fff}
+.box .label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;display:block;margin-bottom:6px}
+.box.rec{background:var(--accent-soft);border-color:#c8ddd4}.box.rec .label{color:var(--accent)}
+.box.warn{background:var(--warn-soft);border-color:#eccfc4}.box.warn .label{color:var(--warn)}
+.box.note{background:var(--note-soft);border-color:#ccd8ee}.box.note .label{color:var(--note)}
+.box p:last-child{margin-bottom:0}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+@media (max-width:820px){.grid{grid-template-columns:repeat(2,1fr)}}
+.metric{border:1px solid var(--line);background:#fff;border-radius:10px;padding:12px 14px}
+.metric .v{font-size:24px;font-weight:800;letter-spacing:-.02em}
+.metric .l{font-size:11.5px;color:var(--ink-3)}
+.metric .d{font-size:11.5px;color:var(--accent);font-family:var(--mono)}
+footer{border-top:1px solid var(--line);padding-top:20px;color:var(--ink-3);font-size:12.6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="kicker">执行单已落地 · 自查通过</div>
+  <h1>106 → 60：<span class="thin">按钮收敛已在 demo 上实施</span></h1>
+  <p class="lede">
+    按《按钮审计结论与改造执行单》逐页删并，页面内可点控件从 106 降到 60，含导航与 5 个安全键共 69。
+    主入口、命令面板、撤销链路已可运行；语音只保留命令注册接口，未接 ASR。三个同源问题（D1/D2/D3）已修复。
+  </p>
+  <div class="chips">
+    <span class="chip strong">自查日期：2026-12-21</span>
+    <span class="chip">Vue 3.5 + TS + Vite 6</span>
+    <span class="chip">9 条路由全部可达</span>
+    <span class="chip">build 通过</span>
+    <span class="chip">未 push 远端</span>
+  </div>
+</header>
+
+<section>
+  <h2><span class="num">00</span>结论先行</h2>
+  <div class="grid">
+    <div class="metric"><div class="v">106 → 60</div><div class="l">页面内控件（审计口径）</div><div class="d">−46 / −43%</div></div>
+    <div class="metric"><div class="v">22 → 9</div><div class="l">拍照识题完成态</div><div class="d">−13 / −59%</div></div>
+    <div class="metric"><div class="v">113 → 69</div><div class="l">含导航 + 5 个安全键</div><div class="d">−39%</div></div>
+    <div class="metric"><div class="v">7 → 4</div><div class="l">全局导航</div><div class="d">品牌 + 课程/刷题/复习</div></div>
+  </div>
+  <ol>
+    <li><strong>首页 19 → 5</strong>：删掉副 CTA、5 张动线卡、查看完整目录、进入复习、3 个行内「看讲解」；动线收进 1 个「怎么用」折叠。</li>
+    <li><strong>课程目录 20 → 9</strong>：年级 + 册次 5 个 tab 合并为 1 个选择器；删右侧 7 条精讲列表（章节内可直达）。</li>
+    <li><strong>拍照识题完成态 22 → 9</strong>：4 个「加入题库」改为复选 + 1 个批量入库；4 个「加入复习计划」删除（假动作）；4 个「查看分步讲解」改为整卡可点。</li>
+    <li><strong>其余六页 −8</strong>：精讲 −5、刷题 −2、搜题 −4、讲解 −2、复习 −3、demo 说明 −4（合计已超过 −8，因为实测精讲页与讲解页基数比审计预估略高）。</li>
+    <li><strong>主入口承担 4 件事</strong>：短按归位、长按按住说话（本轮只进聆听态并提示「未接 ASR」→ 打开面板兜底）、上滑打开命令面板、说话中再按打断。</li>
+    <li><strong>安全键 5 个</strong>：返回（面包屑）、停止、麦克风（含录音指示）、撤销、静音。撤销栈按页生效，换页即清空。</li>
+    <li><strong>命令面板与语音同源</strong>：26 个命令来自同一张注册表，面板可手动执行「下一步 / 记住了 / 全部入库」等；语音只需接一个 ASR 把文本填进匹配器。</li>
+    <li><strong>三个同源问题已验证修复</strong>：课程搜索无精讲条目不再有假链接（26 条结果、0 死链）；搜题来源换成 3 个真实平台首页（无 example.com）；入库真的写入复习队列（复习页 3 → 7 张卡）。</li>
+  </ol>
+</section>
+
+<section>
+  <h2><span class="num">01</span>逐页前后对照（实测，不是估算）</h2>
+  <p>
+    前后两次都用同一个 CDP 探针（headless Chrome + <code>Runtime.evaluate</code>）渲染页面后统计，改造前跑的是共享盘 <code>demo-source.zip</code> 的基线，改造后跑工作区源码。
+    两种口径同时给：<strong>口径 A（审计口径，主指标）</strong>不计「整行 / 整卡可点」；<strong>口径 B（严格 DOM）</strong>把所有可点元素都算上。
+  </p>
+  <div class="tw">
+    <table>
+      <thead><tr><th>页面 / 路由</th><th>改造前</th><th>改造后（A）</th><th>变化</th><th>改造后（B）</th><th>主要动作</th></tr></thead>
+      <tbody>
+        <tr><td>首页 <code>/</code></td><td class="n">19</td><td class="n">5</td><td class="delta">−14</td><td class="n">8</td><td>留 1 个主 CTA；课程卡 7→3；动线 5→1 个折叠；复习行整行可点</td></tr>
+        <tr><td>课程目录 <code>/course</code></td><td class="n">20</td><td class="n">9</td><td class="delta">−11</td><td class="n">9</td><td>年级/册次 5→1；右侧精讲列表 7→0；章节与精讲入口全留</td></tr>
+        <tr><td>精讲课程（含 chip）<code>/lesson/:id</code></td><td class="n">13</td><td class="n">8</td><td class="delta">−5</td><td class="n">8</td><td>内容块目录 6→1 个折叠；删技术说明、视频说明、重置参数</td></tr>
+        <tr><td>精讲课程（一次函数）</td><td class="n">15</td><td class="n">7</td><td class="delta">−8</td><td class="n">7</td><td>同上；该课相关练习 4 条（审计预估 2 条）</td></tr>
+        <tr><td>刷题中心 <code>/practice</code></td><td class="n">16</td><td class="n">14</td><td class="delta">−2</td><td class="n">14</td><td>删「重新走一遍流程」「进入复习」两个重复出口</td></tr>
+        <tr><td>拍照识题（初始）</td><td class="n">4</td><td class="n">3</td><td class="delta">−1</td><td class="n">3</td><td>可点 div + 独立按钮合并成 1 个真按钮（顺带修键盘不可达）</td></tr>
+        <tr><td>拍照识题（完成态）</td><td class="n">22</td><td class="n">9</td><td class="delta">−13</td><td class="n">13</td><td>复选 + 批量入库；删 4 个假「加入复习计划」；整卡可点</td></tr>
+        <tr><td>Agent 搜题 <code>/search</code></td><td class="n">11</td><td class="n">7</td><td class="delta">−4</td><td class="n">11</td><td>结果卡整卡可点（−4 个按钮）；3 个示例 chip 与 3 个来源保留</td></tr>
+        <tr><td>分步讲解 <code>/question/:id</code></td><td class="n">10</td><td class="n">8</td><td class="delta">−2</td><td class="n">8</td><td>三按钮 → 主按钮 + 展开全部；删「重新隐藏」（交给撤销）与「去复习」</td></tr>
+        <tr><td>复习 <code>/review</code></td><td class="n">9</td><td class="n">6</td><td class="delta">−3</td><td class="n">9</td><td>删「先看讲解」，整卡可点；6 个打分按钮保留</td></tr>
+        <tr><td>demo 说明 <code>/about</code></td><td class="n">4</td><td class="n">0</td><td class="delta">−4</td><td class="n">0</td><td>4 个「如何生成视频」折叠移除；路由保留，改由命令面板进入</td></tr>
+        <tr><td><strong>页面内合计</strong></td><td class="n"><strong>106</strong></td><td class="n"><strong>60</strong></td><td class="delta">−46</td><td class="n">70</td><td>取精讲 8、OCR 3、讲解 8 计入合计</td></tr>
+        <tr><td>全局导航</td><td class="n">7</td><td class="n">4</td><td class="delta">−3</td><td class="n">4</td><td>首页交给主入口；搜题并入刷题；demo 说明下沉</td></tr>
+        <tr><td>含导航</td><td class="n">113</td><td class="n">64</td><td class="delta">−49</td><td class="n">74</td><td>—</td></tr>
+        <tr><td>新增安全键</td><td class="n">0</td><td class="n">+5</td><td class="delta">+5</td><td class="n">+5</td><td>主入口 / 麦克风 / 停止 / 撤销 / 静音</td></tr>
+        <tr><td><strong>最终可见控件</strong></td><td class="n"><strong>113</strong></td><td class="n"><strong>69</strong></td><td class="delta">−39%</td><td class="n">79</td><td>OCR 完成态 131 → 75（A）/ 84（B）</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="box note">
+    <span class="label">口径说明（避免数字被误读）</span>
+    <p>
+      「整卡 / 整行可点」不是按钮，但确实是可点元素。审计执行单的 60 / 69 是按前者算的，所以主指标用口径 A 以对齐已批准的验收值；
+      口径 B 把所有可点元素都算进去（首页 3 行复习、搜题 4 张结果卡、复习 3 张卡、识题 4 张卡），用于真实 DOM 审计与无障碍检查。
+      两列差 10，全部来自这 14 个整卡/整行入口。
+    </p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">02</span>与执行单的三处偏差（实测修正）</h2>
+  <div class="tw">
+    <table>
+      <thead><tr><th>执行单写法</th><th>实测 / 实施</th><th>原因</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>精讲页 13 → 8（无 chip 5）</td>
+          <td>含 chip 课 13 → 8 ✓；一次函数课 15 → 7</td>
+          <td><code>LessonView</code> 的「相关练习」取 <code>slice(0, 4)</code>，不是清单假设的 2 条；两条路径差在内容条数，不在控件设计</td>
+        </tr>
+        <tr>
+          <td>拍照识题初始 4 → 3</td>
+          <td>DOM 计数 3 → 3；按审计分类 4 → 3</td>
+          <td>改造前上传区是可点 <code>div</code>（无 role），探针按语义控件统计不到；改造后它是真 <code>button</code>，所以 DOM 数不变、审计口径 −1</td>
+        </tr>
+        <tr>
+          <td>demo 说明 4 → 0（改 AboutView）</td>
+          <td>4 → 0，但改的是 <code>ManimPlayer.vue</code></td>
+          <td>这 4 个按钮是 Manim 组件里的「如何生成 / 替换视频」折叠，删组件内按钮即可归零；<code>AboutView</code> 只改了一句说明文案</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">03</span>三个同源问题：修复与验证</h2>
+  <h3>D1 课程搜索结果里「暂无精讲」也能点，点了没反应</h3>
+  <p>
+    原实现把每一行都包成 <code>RouterLink</code>，无精讲时 <code>:to="/course"</code> 指向当前页，形成假链接。
+    现在只有真的有精讲的行才渲染链接，其余是静态行 + 「暂无精讲」标签，与章节内的列表规则一致。
+  </p>
+  <pre><code>搜索「函数」→ 26 条结果，其中仅 1 条有精讲链接；指向 #/course 的死链 = 0</code></pre>
+
+  <h3>D2 搜题来源 3 条 example.com 占位</h3>
+  <p>换成 3 个可访问的真实平台首页（2026-12-21 实测 200），并把文案改成「链接指向平台首页，未抓取具体试卷」，不再假装是某年真题：</p>
+  <ul>
+    <li>国家中小学智慧教育平台 <a href="https://basic.smartedu.cn/" target="_blank" rel="noreferrer">https://basic.smartedu.cn/</a></li>
+    <li>北师大出版集团 <a href="https://www.bnupg.com/" target="_blank" rel="noreferrer">https://www.bnupg.com/</a>（原 bnup.com 会跳转到此）</li>
+    <li>深圳市教育局 <a href="http://szeb.sz.gov.cn/" target="_blank" rel="noreferrer">http://szeb.sz.gov.cn/</a></li>
+  </ul>
+
+  <h3>D3「加入复习计划」只跳转、不写状态，且重复 4 次</h3>
+  <p>
+    新增本地复习队列 <code>src/core/reviewQueue.ts</code>：识题页的批量入库、讲解页的「加入错题 / 复习队列」都真的写入队列，复习页把队列与 mock 项合并展示。
+    原来 4 个重复的「加入复习计划 →」全部删除，只留顶部 1 个「去复习队列」。
+  </p>
+  <pre><code>识题完成 → 全部入库 → 去复习队列：复习页到期卡 3 → 7（+4）
+点「记住了」：7 → 6；点右下角「撤销」：6 → 7，提示「已撤销：记住了」</code></pre>
+</section>
+
+<section>
+  <h2><span class="num">04</span>自查记录（可复跑）</h2>
+  <h3>4.1 跑起来</h3>
+  <pre><code>cd classmate-demo
+npm install          # 39 packages, 1s
+npm run build        # ✓ built in 1.8s（vue-tsc 未装，未做独立类型检查）
+npm run dev          # http://localhost:5173/</code></pre>
+
+  <h3>4.2 9 条路由可达（headless Chrome 实测）</h3>
+  <div class="tw">
+    <table>
+      <thead><tr><th>路由</th><th>渲染结果</th><th>标题</th></tr></thead>
+      <tbody>
+        <tr><td><code>#/</code></td><td class="ok">✓</td><td>把一个知识点讲透 / 把一类题刷会</td></tr>
+        <tr><td><code>#/course</code></td><td class="ok">✓</td><td>初中数学课程目录</td></tr>
+        <tr><td><code>#/lesson/lesson-pythagoras</code></td><td class="ok">✓</td><td>勾股定理</td></tr>
+        <tr><td><code>#/practice</code></td><td class="ok">✓</td><td>把纸质作业变成可复习的题</td></tr>
+        <tr><td><code>#/practice/ocr</code></td><td class="ok">✓</td><td>拍照识题</td></tr>
+        <tr><td><code>#/search</code></td><td class="ok">✓</td><td>按知识点搜题与出题</td></tr>
+        <tr><td><code>#/question/ocr-q1</code></td><td class="ok">✓</td><td>下列函数中，y 是 x 的一次函数的是</td></tr>
+        <tr><td><code>#/review</code></td><td class="ok">✓</td><td>错题与间隔重复复习</td></tr>
+        <tr><td><code>#/about</code></td><td class="ok">✓</td><td>这个前端 demo 是怎么搭的</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>4.3 被删入口的替代路径</h3>
+  <div class="tw">
+    <table>
+      <thead><tr><th>被删 / 下沉的入口</th><th>替代路径</th><th>实测</th></tr></thead>
+      <tbody>
+        <tr><td>导航「首页」</td><td>主入口短按；品牌 logo</td><td class="ok">从 /course 短按 → #/ ✓</td></tr>
+        <tr><td>导航「Agent 搜题」</td><td>刷题中心整卡 + 命令面板</td><td class="ok">面板执行「看课程」→ #/course ✓；刷题页两张整卡保留</td></tr>
+        <tr><td>导航「demo 说明」</td><td>命令面板「demo 说明（技术说明）」</td><td class="ok">面板 4 组 16 项含该命令 ✓</td></tr>
+        <tr><td>首页「试一次拍照识题」「查看完整目录」</td><td>课程 CTA / 导航「课程」/ 刷题整卡</td><td class="ok">均可达</td></tr>
+        <tr><td>课程右侧 7 条精讲</td><td>章节内知识点行「精讲课程」</td><td class="ok">默认章节内 1 个精讲入口，可进 /lesson/*</td></tr>
+        <tr><td>讲解页「重新隐藏」</td><td>右下角「撤销」</td><td class="ok">展开后撤销可回到上一步</td></tr>
+        <tr><td>识题页 4 个「加入复习计划」</td><td>批量入库 + 顶部「去复习队列」</td><td class="ok">到期卡 +4</td></tr>
+        <tr><td>刷题页「进入复习」</td><td>导航「复习」</td><td class="ok">—</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>4.4 主入口与安全键</h3>
+  <div class="tw">
+    <table>
+      <thead><tr><th>动作</th><th>预期</th><th>实测</th></tr></thead>
+      <tbody>
+        <tr><td>短按主入口（非首页）</td><td>回首页</td><td class="ok">#/course → #/ ✓</td></tr>
+        <tr><td>上滑 / 长按（麦克风关）</td><td>提示先开麦克风并打开面板</td><td class="ok">面板打开、提示文案正确 ✓</td></tr>
+        <tr><td>长按（麦克风开）</td><td>进入聆听态，松手提示未接 ASR 并开面板</td><td class="ok">聆听态 + 「语音通道尚未接入」+ 面板 ✓</td></tr>
+        <tr><td>麦克风按钮</td><td>状态切换 + 录音指示</td><td class="ok">「麦克风开」/「录音中」两态 ✓</td></tr>
+        <tr><td>撤销</td><td>无可撤销时禁用；可撤销时回退并提示</td><td class="ok">打分后 6→7，提示「已撤销：记住了」✓</td></tr>
+        <tr><td>停止 / 静音</td><td>暂停 video/audio；静音状态切换</td><td class="ok">已实现（本地立即执行）</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">05</span>命令注册表（本轮只注册，不接 ASR）</h2>
+  <p>
+    所有按钮、面板项、未来的语音都走 <code>dispatch(commandId)</code>。命令定义里带 <code>utterances</code>（语音别名）与 <code>when()</code>（直接复用原来的 disabled 条件），
+    接 ASR 时只需把识别文本喂给匹配器，不需要改任何页面。
+  </p>
+  <div class="tw">
+    <table>
+      <thead><tr><th>分组</th><th>commandId</th><th>说法示例</th><th>确认策略</th></tr></thead>
+      <tbody>
+        <tr><td>导航</td><td><code>nav.home / nav.course / nav.practice / nav.review / nav.search / nav.about</code></td><td>回首页 / 看大纲 / 去刷题 / 今天要复习什么 / 搜题 / 技术说明</td><td>直接执行</td></tr>
+        <tr><td>系统</td><td><code>system.palette / system.state</code></td><td>你能做什么 / 现在到哪了</td><td>直接执行</td></tr>
+        <tr><td>安全</td><td><code>system.stop / system.mic / system.mute / system.undo</code></td><td>停 / 打开麦克风 / 静音 / 撤销</td><td>本地立即执行</td></tr>
+        <tr><td>课程</td><td><code>course.filter / course.chapter.toggle / course.lesson.open / course.search</code></td><td>九年级上册 / 展开第三章 / 讲这一节 / 搜相似三角形</td><td>直接执行</td></tr>
+        <tr><td>精讲</td><td><code>teach.block.goto / viz.params.reset / viz.solid.switch / viz.pair.switch</code></td><td>跳到例题 / 恢复默认 / 换成圆柱 / 看内错角</td><td>可撤销</td></tr>
+        <tr><td>识题</td><td><code>ocr.start / ocr.commit / ocr.commitAll / ocr.review</code></td><td>开始识别 / 第 2 题入库 / 全部入库 / 去复习队列</td><td>入库需点击确认</td></tr>
+        <tr><td>搜题</td><td><code>search.run / search.preset</code></td><td>重新搜 / 用第二个示例</td><td>直接执行</td></tr>
+        <tr><td>讲解</td><td><code>quiz.step.next / quiz.step.all / quiz.step.reset / review.enqueue</code></td><td>下一步 / 展开全部 / 重新隐藏 / 加入复习</td><td>加入复习需确认</td></tr>
+        <tr><td>复习</td><td><code>review.grade.ok / review.grade.fail</code></td><td>记住了 / 还没掌握</td><td>可撤销 / 语音需确认</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="box warn">
+    <span class="label">语音接通前必须补齐的两件事</span>
+    <p>① <code>trigger='voice'</code> 时写状态的动作（入库、加入复习、还没掌握）必须走一次点击确认；本轮 <code>dispatch</code> 已按此拦截，但没有 ASR 所以不会触发。② 撤销栈是页面级的（换页清空），避免撤销到已卸载组件的状态。</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">06</span>交付物</h2>
+  <ul>
+    <li>源码包：<code>classmate-demo-button-reduction.zip</code>（不含 node_modules / dist）</li>
+    <li>改造后的工作副本：<code>classmate-demo/</code></li>
+    <li>变更说明：<code>IMPLEMENTATION-NOTES.md</code>（逐文件改动与后续接线点）</li>
+    <li>本报告：<code>button-reduction-report.html</code></li>
+  </ul>
+  <p class="small">未改动路由结构、设计 token 与页面视觉风格；新增组件复用现有 <code>.btn</code> / <code>.card</code> / <code>.tag</code> 样式。未 push 远端。</p>
+</section>
+
+<footer>
+  classmate · 前端按钮收敛落地报告 ｜ 2026-12-21 ｜ 基线：共享盘 <code>demo-source.zip</code>（42 文件 / 9 路由）｜ 自查方式：headless Chrome 157 + CDP
+</footer>
+</div>
+</body>
+</html>

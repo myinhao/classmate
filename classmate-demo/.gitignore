@@ -1,0 +1,13 @@
+# 依赖与构建产物
+node_modules/
+dist/
+.DS_Store
+
+# Manim 渲染中间文件（产物已提交到 public/media/manim/）
+media/
+__pycache__/
+*.pyc
+
+# 本地环境变量
+.env.local
+.env.*.local
