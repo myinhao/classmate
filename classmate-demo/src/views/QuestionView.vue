@@ -202,7 +202,6 @@ const difficultyText = computed(() => (question.value ? ['', '基础', '中档',
               >
                 展开全部步骤
               </button>
-              <span class="tiny muted">「重新隐藏」已交给右下角的撤销</span>
             </div>
 
             <div class="progress">
@@ -219,10 +218,6 @@ const difficultyText = computed(() => (question.value ? ['', '基础', '中档',
             </div>
           </section>
 
-          <p v-if="!visibleSteps" class="notice notice--muted">
-            建议先自己动笔做一遍，再点击「开始分步讲解」逐步核对思路。
-          </p>
-
           <section v-if="showAnswer" class="card answer-card">
             <p class="answer-card__label">标准答案</p>
             <p class="answer-card__body"><MathText :text="question.answer" /></p>
@@ -236,9 +231,7 @@ const difficultyText = computed(() => (question.value ? ['', '基础', '中档',
                 {{ added ? '已加入复习队列' : '加入错题 / 复习队列' }}
               </button>
             </div>
-            <p v-if="added" class="tiny muted" style="margin-top: 6px">
-              已写入本地复习队列，可在「复习」页看到；误点用右下角撤销回退。
-            </p>
+            <p v-if="added" class="tiny muted" style="margin-top: 6px">已加入本地复习队列。</p>
           </section>
         </div>
 
@@ -267,14 +260,6 @@ const difficultyText = computed(() => (question.value ? ['', '基础', '中档',
               <span class="related__stem"><MathText :text="item.stem" /></span>
             </RouterLink>
             <p v-if="!related.length" class="tiny muted">暂无同类题。</p>
-          </div>
-
-          <div class="card card--soft">
-            <p class="tiny muted">讲解结构说明</p>
-            <p class="small">
-              每一步包含「思路标题 + 文字依据 + 公式」，由后端题目数据中的
-              <code class="mono">steps</code> 字段驱动，前端按顺序逐步展示。
-            </p>
           </div>
         </aside>
       </div>

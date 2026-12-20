@@ -42,44 +42,13 @@ const mockFiles = [
   ['public/mock/homework-paper.svg', '演示用「作业照片」（矢量图，非真实扫描件）'],
 ]
 
-const backendSteps = [
-  {
-    title: '1. 切换数据源开关',
-    body: '在 src/services/api.ts 顶部把 USE_MOCK 改为 false，并通过 VITE_API_BASE 指定后端地址（默认 /api）。',
-    code: 'const USE_MOCK = false\n// .env.local\nVITE_API_BASE=https://api.example.com',
-  },
-  {
-    title: '2. 对齐接口字段',
-    body: '后端返回字段需与 src/services/types.ts 一致；页面只依赖这些类型，不改页面即可切换真实数据。',
-    code: 'GET  /textbooks\nGET  /knowledge-points?keyword=\nGET  /lessons/:id\nGET  /questions?pointId=\nPOST /ocr/tasks   → 轮询 GET /ocr/tasks/:id\nPOST /agent/search\nGET  /review/items\nPOST /review/items/:id/result',
-  },
-  {
-    title: '3. 替换 OCR 与 Agent 的模拟过程',
-    body: 'runOcrTask 现在用定时器推进阶段；真实实现改为「上传 → 拿到 taskId → 轮询状态」。runAgentSearch 改为直接请求并在前端回放 trace。',
-    code: '// 真实实现示意\nconst task = await request("/ocr/tasks", { method: "POST", body: formData })\n// 轮询直到 status === "done"',
-  },
-  {
-    title: '4. 视频与静态资源',
-    body: 'Manim 片段目前放在 public/media/manim/；接入后可改为 CDN 地址，只需更新 mock/lessons.ts 中的 video、poster 字段或由后端下发。',
-    code: 'video: "https://cdn.example.com/manim/linear-function.mp4"',
-  },
-  {
-    title: '5. 安全注意',
-    body: '交互函数图使用 new Function 执行表达式，生产环境应改为安全的表达式解析器或由后端直接返回采样点。',
-    code: '// src/components/FunctionPlot.vue\nconst fn = new Function("x", ...keys, `return (${spec.evalExpr})`)',
-  },
-]
 </script>
 
 <template>
   <main class="page page--narrow stack">
     <header class="stack" style="gap: 10px">
-      <p class="eyebrow">交付说明</p>
       <h1 class="page-title">这个前端 demo 是怎么搭的</h1>
-      <p class="page-subtitle">
-        仅前端、全部模拟数据，用于先对齐界面与流程；确认后再接后端、OCR 与题库服务。
-        技术选型以「能快速演示、方便迁移」为原则，未引入图表库、UI 框架等重依赖。
-      </p>
+      <p class="page-subtitle">仅前端、全部模拟数据，未接后端与 OCR。</p>
       <div class="row">
         <span class="tag tag--accent">Vue 3 + Vite + TS</span>
         <span class="tag tag--gray">Apache-2.0</span>
@@ -116,34 +85,10 @@ const backendSteps = [
           <span class="table__value">{{ row[1] }}</span>
         </div>
       </div>
-      <p class="tiny muted">
-        约定：页面不直接 import mock 文件，只调用 <code class="mono">src/services/api.ts</code>；
-        mock 与真实后端的差异全部收敛在该文件。
-      </p>
-    </section>
-
-    <section class="card stack">
-      <h2 class="section-title">后续接后端要替换的部分</h2>
-      <div class="steps">
-        <div v-for="step in backendSteps" :key="step.title" class="step">
-          <p class="step__title">{{ step.title }}</p>
-          <p class="small muted">{{ step.body }}</p>
-          <pre class="step__code">{{ step.code }}</pre>
-        </div>
-      </div>
     </section>
 
     <section class="card stack">
       <h2 class="section-title">Manim 数学可视化</h2>
-      <p class="small muted">
-        函数图像与立体几何片段由 Manim CE 渲染，源码在 <code class="mono">manim/scenes/</code>，
-        一键渲染脚本 <code class="mono">manim/render.sh</code>，产物输出到
-        <code class="mono">public/media/manim/</code>。
-      </p>
-      <pre class="step__code"># 安装 manim 后（需 cairo / pango 与 ffmpeg）
-manim -qm manim/scenes/linear_function.py LinearFunctionScene
-# 或者一次渲染全部并生成封面
-bash manim/render.sh</pre>
       <div class="stack" style="gap: 18px">
         <ManimPlayer v-for="clip in clips" :key="clip.id" :clip="clip" />
       </div>
@@ -161,14 +106,6 @@ bash manim/render.sh</pre>
     </section>
 
     <section class="card card--soft stack">
-      <h2 class="section-title">本地运行</h2>
-      <pre class="step__code">npm install
-npm run dev              # 开发模式 http://localhost:5173/
-npm run build            # 构建到 dist/
-npm run serve            # 预览构建产物 http://localhost:4173/
-
-# Manim 片段（可选，仓库已包含渲染结果）
-bash manim/render.sh</pre>
       <p class="tiny muted">仓库遵循 Apache-2.0，分发时请保留 LICENSE 与变更声明。</p>
     </section>
   </main>
@@ -218,37 +155,6 @@ bash manim/render.sh</pre>
 
 .table__value {
   color: var(--ink-2);
-}
-
-.steps {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.step {
-  border-left: 3px solid var(--brand-soft);
-  padding-left: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.step__title {
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.step__code {
-  background: #101828;
-  color: #d7e0ff;
-  border-radius: 10px;
-  padding: 12px 14px;
-  font-size: 12px;
-  line-height: 1.65;
-  overflow-x: auto;
-  margin: 0;
-  font-family: var(--mono);
 }
 
 .limits {

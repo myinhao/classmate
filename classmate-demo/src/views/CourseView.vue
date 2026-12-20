@@ -119,12 +119,8 @@ usePageCommands(() => [
 <template>
   <main class="page stack">
     <header class="stack" style="gap: 10px">
-      <p class="eyebrow">学习 / 知识管理</p>
       <h1 class="page-title">初中数学课程目录</h1>
-      <p class="page-subtitle">
-        按 {{ textbookMeta.publisher }} 六册章节整理，共 {{ books.length }} 册、{{ totalPoints }} 个知识点。
-        带「精讲」标记的知识点已做成可交互课程页，其余知识点保留在目录中，便于后续补齐。
-      </p>
+      <p class="page-subtitle">{{ books.length }} 册 · {{ totalPoints }} 个知识点</p>
       <div class="row">
         <span class="tag tag--accent">教材版本：{{ textbookMeta.publisher }}</span>
         <span class="tag tag--gray">地区：{{ textbookMeta.region }}</span>
@@ -169,7 +165,7 @@ usePageCommands(() => [
       </div>
     </div>
 
-    <div v-else class="split">
+    <div v-else class="stack" style="gap: 14px">
       <section class="stack" style="gap: 14px">
         <div v-if="currentBook" class="card-head" style="margin: 0">
           <h2 class="section-title">{{ currentBook.title }} · {{ currentBook.chapters.length }} 章</h2>
@@ -216,20 +212,6 @@ usePageCommands(() => [
           </div>
         </article>
       </section>
-
-      <aside class="stack" style="gap: 14px; position: sticky; top: 84px">
-        <div class="card card--soft stack" style="gap: 8px">
-          <h3 class="card-title">关于教材目录</h3>
-          <p class="tiny muted">
-            深圳初中数学使用北师大版教材，目录按六册章节与知识点整理；
-            「数学活动」「综合与实践」等栏目未单列。
-          </p>
-          <p class="tiny muted">
-            目录文件：<code class="mono">{{ textbookMeta.sourceFile }}</code><br />
-            如需切换到其他版本，只改该文件，页面结构不变。
-          </p>
-        </div>
-      </aside>
     </div>
   </main>
 </template>
@@ -395,11 +377,5 @@ usePageCommands(() => [
 
 .point-row--link:last-of-type {
   border-bottom: none;
-}
-
-@media (max-width: 960px) {
-  aside {
-    position: static !important;
-  }
 }
 </style>

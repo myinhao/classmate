@@ -33,14 +33,6 @@ const pointTotal = computed(() =>
   ),
 )
 
-const flows = [
-  { step: '01', title: '看课程', desc: '七至九年级完整知识框架，挑选知识点精讲' },
-  { step: '02', title: '拍照识题', desc: '上传作业照片，模拟 OCR 切题并匹配知识点' },
-  { step: '03', title: 'Agent 搜题', desc: '按知识点联网搜题，并生成同类变式题' },
-  { step: '04', title: '分步讲解', desc: '每一步都写清依据，配合函数图与 Manim 动画' },
-  { step: '05', title: '复习巩固', desc: '错题按间隔重复进入复习队列' },
-]
-
 function openQuestion(id: string) {
   void router.push(`/question/${id}`)
 }
@@ -50,16 +42,11 @@ function openQuestion(id: string) {
   <main class="page stack">
     <section class="hero">
       <div class="hero__content">
-        <p class="eyebrow">初中数学 · 深圳地区 · {{ textbookMeta.publisher }}</p>
         <h1 class="hero__title">把一个知识点讲透<br />把一类题刷会</h1>
-        <p class="hero__desc">
-          classmate 面向初中生的学习与提分工具。当前聚焦初中数学，优先服务深圳地区：课程按本地教材章节组织，
-          刷题支持拍照识题与知识点出题，讲解配合函数图像和 Manim 动画。
-        </p>
         <div class="row">
           <RouterLink to="/course" class="btn btn--primary btn--lg">从课程开始</RouterLink>
         </div>
-        <p class="hero__note">当前为前端演示版本：所有数据为模拟数据，未接入后端、OCR 与题库服务。</p>
+        <p class="hero__note">演示版本：全部数据为模拟数据，未接入后端、OCR 与题库服务。</p>
       </div>
 
       <div class="hero__art" aria-hidden="true">
@@ -90,30 +77,12 @@ function openQuestion(id: string) {
       <div v-for="stat in profile.stats" :key="stat.label" class="card stat-card">
         <p class="stat-card__label">{{ stat.label }}</p>
         <p class="stat-card__value">{{ stat.value }}</p>
-        <p class="stat-card__hint">{{ stat.hint }}</p>
       </div>
     </section>
-
-    <details class="howto card">
-      <summary class="howto__summary">
-        <span class="section-title">怎么用</span>
-        <span class="small muted">沿着 01 → 05 就能走完整个 demo，点这里展开</span>
-      </summary>
-      <ol class="howto__list">
-        <li v-for="flow in flows" :key="flow.step" class="howto__item">
-          <span class="howto__step">{{ flow.step }}</span>
-          <div>
-            <strong>{{ flow.title }}</strong>
-            <p class="small muted">{{ flow.desc }}</p>
-          </div>
-        </li>
-      </ol>
-    </details>
 
     <section class="stack">
       <div class="card-head">
         <h2 class="section-title">继续学习</h2>
-        <span class="small muted">最近更新的 3 节精讲，完整目录在「课程」</span>
       </div>
       <div class="grid grid--3">
         <RouterLink v-for="lesson in lessons.slice(0, 3)" :key="lesson.id" :to="`/lesson/${lesson.id}`" class="lesson-card">
@@ -122,7 +91,6 @@ function openQuestion(id: string) {
             <span class="tag tag--outline">{{ lesson.bookTitle }}</span>
           </div>
           <strong class="lesson-card__title">{{ lesson.title }}</strong>
-          <span class="small muted">{{ lesson.subtitle }}</span>
           <span class="lesson-card__meta">{{ lesson.chapterTitle }} · {{ lesson.blocks.length }} 个学习模块</span>
         </RouterLink>
       </div>
@@ -132,7 +100,6 @@ function openQuestion(id: string) {
       <div class="card stack" style="gap: 14px">
         <div class="card-head" style="margin-bottom: 0">
           <h2 class="section-title">今日复习</h2>
-          <span class="small muted">点任意一行看讲解</span>
         </div>
         <div class="list">
           <div
@@ -162,12 +129,10 @@ function openQuestion(id: string) {
           {{ textbookMeta.edition }}<br />
           适用地区：{{ textbookMeta.region }}
         </p>
-        <p class="tiny muted">{{ textbookMeta.note }}</p>
         <div class="row" style="gap: 6px">
           <span class="tag tag--gray">已收录 {{ books.length }} 册</span>
           <span class="tag tag--gray">{{ pointTotal }} 个知识点</span>
         </div>
-        <p class="tiny muted">目录数据位于 <code class="mono">{{ textbookMeta.sourceFile }}</code>，可与版本切换。</p>
       </aside>
     </section>
 
@@ -223,12 +188,6 @@ function openQuestion(id: string) {
   letter-spacing: -0.02em;
 }
 
-.hero__desc {
-  color: rgba(255, 255, 255, 0.82);
-  font-size: 15px;
-  max-width: 620px;
-}
-
 .hero .btn {
   background: #fff;
   color: var(--brand-deep);
@@ -257,67 +216,6 @@ function openQuestion(id: string) {
 .hero__art svg {
   width: 100%;
   height: auto;
-}
-
-.howto {
-  padding: 0;
-  overflow: hidden;
-}
-
-.howto__summary {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 16px 20px;
-  cursor: pointer;
-  list-style: none;
-}
-
-.howto__summary::-webkit-details-marker {
-  display: none;
-}
-
-.howto__summary::after {
-  content: '⌄';
-  margin-left: auto;
-  color: var(--muted);
-  transition: transform 0.18s ease;
-}
-
-.howto[open] .howto__summary::after {
-  transform: rotate(180deg);
-}
-
-.howto__list {
-  list-style: none;
-  margin: 0;
-  padding: 0 20px 18px;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.howto__item {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: #fbfcff;
-}
-
-.howto__item strong {
-  font-size: 13.5px;
-}
-
-.howto__step {
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--brand);
-  font-weight: 700;
-  flex-shrink: 0;
 }
 
 .list-row--link {
@@ -351,12 +249,6 @@ function openQuestion(id: string) {
   font-weight: 800;
   letter-spacing: -0.02em;
   margin-top: 4px;
-}
-
-.stat-card__hint {
-  font-size: 11.5px;
-  color: var(--muted);
-  margin-top: 2px;
 }
 
 .lesson-card {
@@ -412,9 +304,6 @@ function openQuestion(id: string) {
 }
 
 @media (max-width: 1000px) {
-  .howto__list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .hero {
     grid-template-columns: minmax(0, 1fr);
     padding: 30px;
@@ -430,9 +319,6 @@ function openQuestion(id: string) {
 @media (max-width: 640px) {
   .hero__title {
     font-size: 30px;
-  }
-  .howto__list {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

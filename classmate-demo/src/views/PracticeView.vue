@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { api } from '@/services/api'
 import type { OcrTask, Question, ReviewItem } from '@/services/types'
 import MathText from '@/components/MathText.vue'
 import { useCatalog } from '@/composables/useCatalog'
 
+const router = useRouter()
 const task = ref<OcrTask | null>(null)
 const questions = ref<Question[]>([])
 const reviews = ref<ReviewItem[]>([])
@@ -23,6 +25,14 @@ onMounted(async () => {
 
 const pendingReviews = computed(() => reviews.value.filter((item) => !item.mastered))
 
+function openSearch(pointId: string) {
+  void router.push(`/search?point=${pointId}`)
+}
+
+function openQuestion(questionId: string) {
+  void router.push(`/question/${questionId}`)
+}
+
 const topPoints = computed(() => {
   const counter = new Map<string, number>()
   questions.value.forEach((item) =>
@@ -38,12 +48,8 @@ const topPoints = computed(() => {
 <template>
   <main class="page stack">
     <header class="stack" style="gap: 10px">
-      <p class="eyebrow">刷题管理</p>
       <h1 class="page-title">把纸质作业变成可复习的题</h1>
-      <p class="page-subtitle">
-        拍照上传作业或试卷后，走一遍「OCR 识别 → 题目结构化 → 知识点匹配 → 入库 → 复习」的流程。
-        当前为演示版本：识别结果由 mock 数据提供，不调用真实 OCR 服务。
-      </p>
+      <p class="page-subtitle">演示版本：识别结果由 mock 数据提供，不调用真实 OCR 服务。</p>
     </header>
 
     <section class="grid grid--2 practice-hero">
@@ -51,7 +57,6 @@ const topPoints = computed(() => {
         <span class="launch__icon">📷</span>
         <div>
           <h2 class="launch__title">拍照识题</h2>
-          <p class="launch__desc">上传作业照片，自动切题并匹配知识点，一键加入题库与复习计划。</p>
         </div>
         <span class="launch__cta">开始识别 →</span>
       </RouterLink>
@@ -60,7 +65,6 @@ const topPoints = computed(() => {
         <span class="launch__icon">🤖</span>
         <div>
           <h2 class="launch__title">Agent 搜题 / 出题</h2>
-          <p class="launch__desc">指定知识点，让 Agent 联网搜集同类题，并生成变式题与分步解析。</p>
         </div>
         <span class="launch__cta">去搜题 →</span>
       </RouterLink>
@@ -100,15 +104,23 @@ const topPoints = computed(() => {
       <div class="card stack">
         <div class="card-head" style="margin: 0">
           <h2 class="section-title">知识点专项练习</h2>
-          <span class="small muted">按本地题库统计</span>
         </div>
         <div class="list">
-          <div v-for="item in topPoints" :key="item.id" class="list-row">
+          <div
+            v-for="item in topPoints"
+            :key="item.id"
+            class="list-row list-row--link"
+            role="link"
+            tabindex="0"
+            :aria-label="`${item.name}，去出题`"
+            @click="openSearch(item.id)"
+            @keydown.enter="openSearch(item.id)"
+          >
             <div style="flex: 1; min-width: 0">
               <p class="small strong">{{ item.name }}</p>
-              <p class="tiny muted">{{ item.count }} 道题 · 含分步讲解</p>
+              <p class="tiny muted">{{ item.count }} 道题</p>
             </div>
-            <RouterLink :to="`/search?point=${item.id}`" class="btn btn--ghost btn--sm">去出题</RouterLink>
+            <span class="tiny muted">去出题 →</span>
           </div>
         </div>
       </div>
@@ -117,12 +129,21 @@ const topPoints = computed(() => {
         <h2 class="card-title">复习队列</h2>
         <p class="small muted">今日到期 {{ pendingReviews.filter((item) => item.dueAt <= '2026-12-21').length }} 项</p>
         <div class="list">
-          <div v-for="item in pendingReviews.slice(0, 3)" :key="item.id" class="list-row">
+          <div
+            v-for="item in pendingReviews.slice(0, 3)"
+            :key="item.id"
+            class="list-row list-row--link"
+            role="link"
+            tabindex="0"
+            :aria-label="`${item.knowledgePointName}，查看讲解`"
+            @click="openQuestion(item.questionId)"
+            @keydown.enter="openQuestion(item.questionId)"
+          >
             <div style="flex: 1; min-width: 0">
               <p class="small">{{ item.knowledgePointName }}</p>
               <p class="tiny muted">到期 {{ item.dueAt }}</p>
             </div>
-            <RouterLink :to="`/question/${item.questionId}`" class="tiny">查看</RouterLink>
+            <span class="tiny muted">查看 →</span>
           </div>
         </div>
       </aside>
@@ -170,17 +191,26 @@ const topPoints = computed(() => {
   font-weight: 750;
 }
 
-.launch__desc {
-  font-size: 13.5px;
-  color: var(--muted);
-  margin-top: 4px;
-}
-
 .launch__cta {
   margin-top: auto;
   font-size: 13px;
   font-weight: 700;
   color: var(--brand);
+}
+
+.list-row--link {
+  color: var(--ink);
+  border-radius: 10px;
+  padding-left: 8px;
+  padding-right: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.list-row--link:hover,
+.list-row--link:focus-visible {
+  background: #f8f9ff;
+  outline: none;
 }
 
 .launch--agent .launch__cta {

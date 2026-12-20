@@ -63,10 +63,10 @@ footer{border-top:1px solid var(--line);padding-top:20px;color:var(--ink-3);font
 
 <header class="hero">
   <div class="kicker">执行单已落地 · 自查通过</div>
-  <h1>106 → 60：<span class="thin">按钮收敛已在 demo 上实施</span></h1>
+  <h1>106 → 48：<span class="thin">两轮按钮收敛与文字精简已在 demo 上落地</span></h1>
   <p class="lede">
-    按《按钮审计结论与改造执行单》逐页删并，页面内可点控件从 106 降到 60，含导航与 5 个安全键共 69。
-    主入口、命令面板、撤销链路已可运行；语音只保留命令注册接口，未接 ASR。三个同源问题（D1/D2/D3）已修复。
+    第一轮按审计执行单把页面内控件从 106 降到 60；第二轮在 60 的基础上再收敛到 48：删掉成对出现的行内按钮、把 4 份单题 OCR 原文合并为 1 份、去掉 3 个只填文本框的示例 chip 与 1 个演示折叠。
+    同时按「页面不要文字性描述」清掉了段落式介绍、功能解释、引导语与说明页大段文字，保留按钮与字段名、状态与错误、无障碍标签、题目内容、来源与免责声明。
   </p>
   <div class="chips">
     <span class="chip strong">自查日期：2026-12-21</span>
@@ -80,58 +80,92 @@ footer{border-top:1px solid var(--line);padding-top:20px;color:var(--ink-3);font
 <section>
   <h2><span class="num">00</span>结论先行</h2>
   <div class="grid">
-    <div class="metric"><div class="v">106 → 60</div><div class="l">页面内控件（审计口径）</div><div class="d">−46 / −43%</div></div>
-    <div class="metric"><div class="v">22 → 9</div><div class="l">拍照识题完成态</div><div class="d">−13 / −59%</div></div>
-    <div class="metric"><div class="v">113 → 69</div><div class="l">含导航 + 5 个安全键</div><div class="d">−39%</div></div>
+    <div class="metric"><div class="v">106 → 48</div><div class="l">页面内控件（审计口径）</div><div class="d">−58 / −55%</div></div>
+    <div class="metric"><div class="v">22 → 6</div><div class="l">拍照识题完成态</div><div class="d">−16 / −73%</div></div>
+    <div class="metric"><div class="v">113 → 57</div><div class="l">含导航 + 5 个安全键</div><div class="d">−50%</div></div>
     <div class="metric"><div class="v">7 → 4</div><div class="l">全局导航</div><div class="d">品牌 + 课程/刷题/复习</div></div>
   </div>
   <ol>
-    <li><strong>首页 19 → 5</strong>：删掉副 CTA、5 张动线卡、查看完整目录、进入复习、3 个行内「看讲解」；动线收进 1 个「怎么用」折叠。</li>
-    <li><strong>课程目录 20 → 9</strong>：年级 + 册次 5 个 tab 合并为 1 个选择器；删右侧 7 条精讲列表（章节内可直达）。</li>
-    <li><strong>拍照识题完成态 22 → 9</strong>：4 个「加入题库」改为复选 + 1 个批量入库；4 个「加入复习计划」删除（假动作）；4 个「查看分步讲解」改为整卡可点。</li>
-    <li><strong>其余六页 −8</strong>：精讲 −5、刷题 −2、搜题 −4、讲解 −2、复习 −3、demo 说明 −4（合计已超过 −8，因为实测精讲页与讲解页基数比审计预估略高）。</li>
-    <li><strong>主入口承担 4 件事</strong>：短按归位、长按按住说话（本轮只进聆听态并提示「未接 ASR」→ 打开面板兜底）、上滑打开命令面板、说话中再按打断。</li>
-    <li><strong>安全键 5 个</strong>：返回（面包屑）、停止、麦克风（含录音指示）、撤销、静音。撤销栈按页生效，换页即清空。</li>
-    <li><strong>命令面板与语音同源</strong>：26 个命令来自同一张注册表，面板可手动执行「下一步 / 记住了 / 全部入库」等；语音只需接一个 ASR 把文本填进匹配器。</li>
-    <li><strong>三个同源问题已验证修复</strong>：课程搜索无精讲条目不再有假链接（26 条结果、0 死链）；搜题来源换成 3 个真实平台首页（无 example.com）；入库真的写入复习队列（复习页 3 → 7 张卡）。</li>
+    <li><strong>第二轮删 12 个，全部有等价替代：</strong>刷题 5 个「去出题」+ 3 个「查看」→ 整行可点（同一目的地）；搜题 3 个示例 chip → 静态示例文字 + 面板 <code>search.preset</code>；识题 4 个单题「OCR 原文」→ 结果卡 1 个合并折叠；首页「怎么用」折叠删除（演示叙事，命令面板与 README 覆盖）。</li>
+    <li><strong>首页 19 → 4</strong>：只剩主 CTA + 3 张课程卡；动线折叠删除，标题与免责声明保留。</li>
+    <li><strong>刷题 16 → 6</strong>：知识点行与复习行改成整行可点，行内不再各挂一个按钮；两张入口卡保留。</li>
+    <li><strong>拍照识题 22 → 6（完成态）</strong>：除第一轮的批量入库改造外，4 份单题原文合并到结果卡顶部 1 个折叠（按题号列出），卡片本身仍可点进讲解。</li>
+    <li><strong>搜题 11 → 4</strong>：示例 chip 变静态文字（点击只填文本框、不触发检索，进页已自动检索一次），结果卡仍是整卡可点。</li>
+    <li><strong>主入口与 5 个安全键不动</strong>：返回（面包屑）、停止、麦克风（含录音指示）、撤销、静音、主入口圆形按钮全部保留，位置不变。</li>
+    <li><strong>文字层面同步清干净</strong>：全站删掉段落式介绍、功能解释、引导语、重复提示、说明页大段文字；保留按钮与字段名、状态与错误提示、<code>aria-label</code>/<code>title</code>、题目与数学内容、来源与免责声明，以及主入口旁一行上手提示。</li>
+    <li><strong>三个同源问题仍在</strong>：课程搜索 0 死链、搜题来源 3 个真实平台、入库真写复习队列（复习页 3 → 7 张卡）——本轮回归验证均通过。</li>
   </ol>
 </section>
 
 <section>
   <h2><span class="num">01</span>逐页前后对照（实测，不是估算）</h2>
   <p>
-    前后两次都用同一个 CDP 探针（headless Chrome + <code>Runtime.evaluate</code>）渲染页面后统计，改造前跑的是共享盘 <code>demo-source.zip</code> 的基线，改造后跑工作区源码。
-    两种口径同时给：<strong>口径 A（审计口径，主指标）</strong>不计「整行 / 整卡可点」；<strong>口径 B（严格 DOM）</strong>把所有可点元素都算上。
+    三轮数据都用同一个 CDP 探针（headless Chrome + <code>Runtime.evaluate</code>，按 <code>checkVisibility</code> 过滤未渲染节点）实测：原始数据来自共享盘 <code>demo-source.zip</code> 基线，第一轮、第二轮分别跑工作区源码。
+    主指标为审计口径（整卡/整行可点不计），严格口径在下方说明里单列。
   </p>
   <div class="tw">
     <table>
-      <thead><tr><th>页面 / 路由</th><th>改造前</th><th>改造后（A）</th><th>变化</th><th>改造后（B）</th><th>主要动作</th></tr></thead>
+      <thead><tr><th>页面 / 路由</th><th>原始</th><th>第一轮</th><th>第二轮</th><th>累计变化</th><th>本轮动作</th></tr></thead>
       <tbody>
-        <tr><td>首页 <code>/</code></td><td class="n">19</td><td class="n">5</td><td class="delta">−14</td><td class="n">8</td><td>留 1 个主 CTA；课程卡 7→3；动线 5→1 个折叠；复习行整行可点</td></tr>
-        <tr><td>课程目录 <code>/course</code></td><td class="n">20</td><td class="n">9</td><td class="delta">−11</td><td class="n">9</td><td>年级/册次 5→1；右侧精讲列表 7→0；章节与精讲入口全留</td></tr>
-        <tr><td>精讲课程（含 chip）<code>/lesson/:id</code></td><td class="n">13</td><td class="n">8</td><td class="delta">−5</td><td class="n">8</td><td>内容块目录 6→1 个折叠；删技术说明、视频说明、重置参数</td></tr>
-        <tr><td>精讲课程（一次函数）</td><td class="n">15</td><td class="n">7</td><td class="delta">−8</td><td class="n">7</td><td>同上；该课相关练习 4 条（审计预估 2 条）</td></tr>
-        <tr><td>刷题中心 <code>/practice</code></td><td class="n">16</td><td class="n">14</td><td class="delta">−2</td><td class="n">14</td><td>删「重新走一遍流程」「进入复习」两个重复出口</td></tr>
-        <tr><td>拍照识题（初始）</td><td class="n">4</td><td class="n">3</td><td class="delta">−1</td><td class="n">3</td><td>可点 div + 独立按钮合并成 1 个真按钮（顺带修键盘不可达）</td></tr>
-        <tr><td>拍照识题（完成态）</td><td class="n">22</td><td class="n">9</td><td class="delta">−13</td><td class="n">13</td><td>复选 + 批量入库；删 4 个假「加入复习计划」；整卡可点</td></tr>
-        <tr><td>Agent 搜题 <code>/search</code></td><td class="n">11</td><td class="n">7</td><td class="delta">−4</td><td class="n">11</td><td>结果卡整卡可点（−4 个按钮）；3 个示例 chip 与 3 个来源保留</td></tr>
-        <tr><td>分步讲解 <code>/question/:id</code></td><td class="n">10</td><td class="n">8</td><td class="delta">−2</td><td class="n">8</td><td>三按钮 → 主按钮 + 展开全部；删「重新隐藏」（交给撤销）与「去复习」</td></tr>
-        <tr><td>复习 <code>/review</code></td><td class="n">9</td><td class="n">6</td><td class="delta">−3</td><td class="n">9</td><td>删「先看讲解」，整卡可点；6 个打分按钮保留</td></tr>
-        <tr><td>demo 说明 <code>/about</code></td><td class="n">4</td><td class="n">0</td><td class="delta">−4</td><td class="n">0</td><td>4 个「如何生成视频」折叠移除；路由保留，改由命令面板进入</td></tr>
-        <tr><td><strong>页面内合计</strong></td><td class="n"><strong>106</strong></td><td class="n"><strong>60</strong></td><td class="delta">−46</td><td class="n">70</td><td>取精讲 8、OCR 3、讲解 8 计入合计</td></tr>
-        <tr><td>全局导航</td><td class="n">7</td><td class="n">4</td><td class="delta">−3</td><td class="n">4</td><td>首页交给主入口；搜题并入刷题；demo 说明下沉</td></tr>
-        <tr><td>含导航</td><td class="n">113</td><td class="n">64</td><td class="delta">−49</td><td class="n">74</td><td>—</td></tr>
-        <tr><td>新增安全键</td><td class="n">0</td><td class="n">+5</td><td class="delta">+5</td><td class="n">+5</td><td>主入口 / 麦克风 / 停止 / 撤销 / 静音</td></tr>
-        <tr><td><strong>最终可见控件</strong></td><td class="n"><strong>113</strong></td><td class="n"><strong>69</strong></td><td class="delta">−39%</td><td class="n">79</td><td>OCR 完成态 131 → 75（A）/ 84（B）</td></tr>
+        <tr><td>首页 <code>/</code></td><td class="n">19</td><td class="n">5</td><td class="n">4</td><td class="delta">−15</td><td>删「怎么用」折叠（演示叙事）</td></tr>
+        <tr><td>课程目录 <code>/course</code></td><td class="n">20</td><td class="n">9</td><td class="n">9</td><td class="delta">−11</td><td>本轮不动（7 章 + 册次选择器 + 1 精讲是必需结构）</td></tr>
+        <tr><td>精讲课程（含 chip）</td><td class="n">13</td><td class="n">8</td><td class="n">8</td><td class="delta">−5</td><td>本轮不动（3 个图形 chip 是内容切换）</td></tr>
+        <tr><td>精讲课程（一次函数）</td><td class="n">15</td><td class="n">7</td><td class="n">7</td><td class="delta">−8</td><td>同上；该课相关练习 4 条</td></tr>
+        <tr><td>刷题中心 <code>/practice</code></td><td class="n">16</td><td class="n">14</td><td class="n">6</td><td class="delta">−10</td><td>5 个「去出题」+ 3 个「查看」→ 整行可点</td></tr>
+        <tr><td>拍照识题（初始）</td><td class="n">4</td><td class="n">3</td><td class="n">3</td><td class="delta">−1</td><td>本轮不动（上传 + 开始识别是必需）</td></tr>
+        <tr><td>拍照识题（完成态）</td><td class="n">22</td><td class="n">9</td><td class="n">6</td><td class="delta">−16</td><td>4 个单题「OCR 原文」→ 1 个合并折叠</td></tr>
+        <tr><td>Agent 搜题 <code>/search</code></td><td class="n">11</td><td class="n">7</td><td class="n">4</td><td class="delta">−7</td><td>3 个示例 chip → 静态示例文字</td></tr>
+        <tr><td>分步讲解 <code>/question/:id</code></td><td class="n">10</td><td class="n">8</td><td class="n">8</td><td class="delta">−2</td><td>本轮不动（主按钮 + 展开全部 + 加入错题是必需）</td></tr>
+        <tr><td>复习 <code>/review</code></td><td class="n">9</td><td class="n">6</td><td class="n">6</td><td class="delta">−3</td><td>本轮不动（二元打分是最高价值的语音入口）</td></tr>
+        <tr><td>demo 说明 <code>/about</code></td><td class="n">4</td><td class="n">0</td><td class="n">0</td><td class="delta">−4</td><td>本轮只删文字，不涉及控件</td></tr>
+        <tr><td><strong>页面内合计</strong></td><td class="n"><strong>106</strong></td><td class="n"><strong>60</strong></td><td class="n"><strong>48</strong></td><td class="delta">−58</td><td>—</td></tr>
+        <tr><td>全局导航</td><td class="n">7</td><td class="n">4</td><td class="n">4</td><td class="delta">−3</td><td>不动</td></tr>
+        <tr><td>含导航</td><td class="n">113</td><td class="n">64</td><td class="n">52</td><td class="delta">−61</td><td>—</td></tr>
+        <tr><td>新增安全键</td><td class="n">0</td><td class="n">+5</td><td class="n">+5</td><td class="delta">+5</td><td>不动</td></tr>
+        <tr><td><strong>最终可见控件</strong></td><td class="n"><strong>113</strong></td><td class="n"><strong>69</strong></td><td class="n"><strong>57</strong></td><td class="delta">−50%</td><td>完成态 131 → 60</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>第二轮清单：删什么、并什么、凭什么</h3>
+  <div class="tw">
+    <table>
+      <thead><tr><th>动作</th><th>数量</th><th>证据（为什么可以删）</th><th>替代路径</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>刷题：行内「去出题」按钮</td><td class="n">−5</td>
+          <td>每行只服务 1 个目的地（<code>/search?point=</code>），却额外占一个按钮；首页、复习页、识题页早已是整行/整卡可点，这里不一致</td>
+          <td>整行可点 + <code>role="link"</code> + Enter 键；实测 <code>#/search?point=bs8a-c4-s3-p1</code></td>
+        </tr>
+        <tr>
+          <td>刷题：复习行「查看」链接</td><td class="n">−3</td>
+          <td>同上，行内只有一个「去讲解」的目的地</td>
+          <td>整行可点；实测 <code>#/question/q-chord-1</code></td>
+        </tr>
+        <tr>
+          <td>搜题：3 个示例 chip</td><td class="n">−3</td>
+          <td>点 chip 只把文字填进文本框，不触发检索；而且进页已自动跑过一次完整检索，示例的价值在「教说法」不在「点」</td>
+          <td>改成一行静态示例文字；命令面板 <code>search.preset</code> 仍可按序号填入</td>
+        </tr>
+        <tr>
+          <td>识题：单题「OCR 原文」折叠</td><td class="n">−3</td>
+          <td>4 份原文是核对识别质量用的诊断信息，与题目卡片的「进讲解」主任务无关，四份摊开占 4 个入口</td>
+          <td>结果卡顶部 1 个「查看 OCR 原文（4 条）」，按题号列出全部原文（实测展开后 4 条）</td>
+        </tr>
+        <tr>
+          <td>首页：「怎么用」折叠</td><td class="n">−1</td>
+          <td>纯演示叙事（5 步动线），不是学生任务；与本轮「页面不要文字性描述」同源</td>
+          <td>命令面板 <code>nav.about</code> + <code>README</code>；首页保留标题、CTA 与免责声明</td>
+        </tr>
       </tbody>
     </table>
   </div>
   <div class="box note">
     <span class="label">口径说明（避免数字被误读）</span>
     <p>
-      「整卡 / 整行可点」不是按钮，但确实是可点元素。审计执行单的 60 / 69 是按前者算的，所以主指标用口径 A 以对齐已批准的验收值；
-      口径 B 把所有可点元素都算进去（首页 3 行复习、搜题 4 张结果卡、复习 3 张卡、识题 4 张卡），用于真实 DOM 审计与无障碍检查。
-      两列差 10，全部来自这 14 个整卡/整行入口。
+      「整卡 / 整行可点」不是按钮，但确实是可点元素。上表用审计口径（不把它们计入按钮），与已批准的验收值对齐；
+      若按严格 DOM 口径把所有可点元素都算上，第二轮是页面内 66、含导航 70、含 5 个安全键 75（比第一轮的 70 / 74 / 79 仍下降）。
+      两列差的 18 个全部是整行/整卡入口：首页 3 行复习、刷题 5+3 行、搜题 4 张结果卡、复习 3 张卡、识题 4 张卡。
     </p>
   </div>
 </section>
@@ -245,6 +279,25 @@ npm run dev          # http://localhost:5173/</code></pre>
       </tbody>
     </table>
   </div>
+
+  <h3>4.5 第二轮新增自查</h3>
+  <div class="tw">
+    <table>
+      <thead><tr><th>检查项</th><th>结果</th></tr></thead>
+      <tbody>
+        <tr><td>刷题页 8 个整行入口内已无 button / a（按钮确实删掉了，不是隐藏）</td><td class="ok">行内可点控件 = 0 ✓</td></tr>
+        <tr><td>点第 1 行「一次函数的图象与性质」</td><td class="ok">#/search?point=bs8a-c4-s3-p1 ✓</td></tr>
+        <tr><td>点第 5 行「勾股定理」</td><td class="ok">#/search?point=bs8a-c1-s1-p1 ✓</td></tr>
+        <tr><td>点复习行（刷题页）</td><td class="ok">#/question/q-chord-1 ✓</td></tr>
+        <tr><td>键盘 Enter 触发整行入口</td><td class="ok">row focus + Enter → 跳转 ✓</td></tr>
+        <tr><td>识题页 OCR 原文</td><td class="ok">main 内 details = 1（题卡内 0），展开后 4 条原文 ✓</td></tr>
+        <tr><td>搜题页示例 chip</td><td class="ok">chip 已移除，示例为静态文字；<code>search.preset</code> 仍在面板 ✓</td></tr>
+        <tr><td>首页「怎么用」</td><td class="ok">.howto 不存在；hero 内只剩 1 个 CTA ✓</td></tr>
+        <tr><td>文字清理（eyebrow / 说明块 / 引导语）</td><td class="ok">首页、课程、搜题、说明页均无 .eyebrow；课程页 aside = 0 ✓</td></tr>
+        <tr><td>回归：主入口短按、面板执行、长按、入库→复习、撤销、D1/D2</td><td class="ok">全部通过（复习页 3 → 7 → 6 → 7；搜题 3 个真实来源；课程搜索 26 条 0 死链）✓</td></tr>
+      </tbody>
+    </table>
+  </div>
 </section>
 
 <section>
@@ -276,7 +329,94 @@ npm run dev          # http://localhost:5173/</code></pre>
 </section>
 
 <section>
-  <h2><span class="num">06</span>交付物</h2>
+  <h2><span class="num">06</span>文字精简：删了什么、为什么留</h2>
+  <p>
+    规则：段落式介绍、功能解释、引导语、装饰性副标题、重复提示、说明页大段文字全部删除；
+    按钮与字段名、状态与错误提示、<code>aria-label</code>/<code>title</code>、题目与数学内容、来源与免责声明保留。
+  </p>
+  <div class="tw">
+    <table>
+      <thead><tr><th>页面</th><th>删掉的文字</th><th>保留下来的</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>首页</td>
+          <td>eyebrow（教材版本重复）、hero 介绍段、4 张统计卡的说明句、3 张课程卡的副标题、「点任意一行看讲解」、「教材版本」卡的两段说明、动线折叠及其 5 条描述</td>
+          <td>标题、主 CTA、免责声明一行、统计值、课程卡年级/册次/章节、复习状态行（错于/第几轮/到期）、演示账号声明</td>
+        </tr>
+        <tr>
+          <td>课程目录</td>
+          <td>eyebrow、两段目录说明、右侧「关于教材目录」整卡（开发说明 + 重复版本信息）</td>
+          <td>「6 册 · 218 个知识点」计数、版本/地区/审定标签、章节与知识点名、难度/考频/标签、搜索结果计数与空态</td>
+        </tr>
+        <tr>
+          <td>精讲课程</td>
+          <td>课程副标题、右侧「配套能力」整卡（组件实现与后端替换说明）</td>
+          <td>面包屑、标题、年级/册次标签、学习目标、所属知识点、内容块目录、图形 chip、相关练习</td>
+        </tr>
+        <tr>
+          <td>刷题中心</td>
+          <td>eyebrow、流程介绍段、两张入口卡的描述句、「按本地题库统计」、「含分步讲解」</td>
+          <td>标题、OCR mock 免责声明、卡片标题与 CTA、识别时间/文件名/题数标签、知识点题量、到期日</td>
+        </tr>
+        <tr>
+          <td>拍照识题</td>
+          <td>流程介绍段、右侧「说明」整块（接口与轮询做法）、5 个阶段的说明句、每题的「点卡片任意位置…」长提示</td>
+          <td>演示免责声明、上传状态、阶段名与进度、识别统计、知识点分布、题号与置信度、卡片「查看讲解 →」</td>
+        </tr>
+        <tr>
+          <td>Agent 搜题</td>
+          <td>eyebrow、能力介绍段、「接口」说明块、轨迹空态引导语、chip 交互（改静态示例文字）</td>
+          <td>mock 免责声明、字段名、已选知识点、错误提示「请从下拉列表中选择一个知识点」、轨迹步骤与耗时、来源标题与「链接指向平台首页」说明</td>
+        </tr>
+        <tr>
+          <td>分步讲解</td>
+          <td>「建议先自己动笔做一遍…」引导、撤销说明句、右侧「讲解结构说明」整卡、入库提示的后半句</td>
+          <td>面包屑、题干与选项、知识点、难度/来源标签、两个步骤按钮、入库状态「已加入本地复习队列。」、同类题、回到精讲</td>
+        </tr>
+        <tr>
+          <td>复习</td>
+          <td>eyebrow、节奏介绍段、统计卡说明句、「复习规则（演示）」整卡（含接口路径）、「完成 3 轮后自动归档」、行内「点卡片看讲解」</td>
+          <td>前端生效免责声明、统计值、「N 项到期」、错题状态（错于/第几轮）、后续安排、「已掌握」与「暂无」、空态</td>
+        </tr>
+        <tr>
+          <td>demo 说明</td>
+          <td>eyebrow、两段引言、「后续接后端要替换的部分」5 步（大段说明 + 代码）、“mock 约定”段、Manim 说明段与渲染命令、本地运行命令块</td>
+          <td>一句话现状、3 个标签、技术栈表、路由表、mock 文件表、Manim 播放器、已知限制（含来源与 mock 免责）、Apache-2.0 声明</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>三处「删了会不知道状态 / 没法操作」而保留并说明</h3>
+  <div class="tw">
+    <table>
+      <thead><tr><th>保留项</th><th>位置</th><th>为什么不能删</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>「查看讲解 →」</td>
+          <td>识题结果卡、刷题行、复习行、首页复习行</td>
+          <td>整卡/整行可点在触屏上没有 hover 反馈；没有这 4 个字的动作标签，用户不知道卡片能点进讲解</td>
+        </tr>
+        <tr>
+          <td>「错于 / 第 N 轮 / 到期 / 今日到期 N 项 / 已入库」</td>
+          <td>复习、刷题、识题</td>
+          <td>是操作后果的状态回执，不是解释文案；删掉后用户无法判断这道题现在处于哪一步</td>
+        </tr>
+        <tr>
+          <td>「演示版本：…mock…不会写入后端」「链接指向平台首页，未抓取具体试卷」「Apache-2.0」</td>
+          <td>全站页脚、各页副标题、搜题来源、说明页</td>
+          <td>来源与免责声明，属于必须保留的信息；删掉会让演示数据被当成真实结果</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="box rec">
+    <span class="label">主入口旁的上手提示</span>
+    <p>只在鼠标悬停主入口时出现一行「短按归位 · 长按说话 · 上滑命令」，不做常驻，符合「最多一行的一次性提示」。</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">07</span>交付物</h2>
   <ul>
     <li>源码包：<code>classmate-demo-button-reduction.zip</code>（不含 node_modules / dist）</li>
     <li>改造后的工作副本：<code>classmate-demo/</code></li>
@@ -287,7 +427,7 @@ npm run dev          # http://localhost:5173/</code></pre>
 </section>
 
 <footer>
-  classmate · 前端按钮收敛落地报告 ｜ 2026-12-21 ｜ 基线：共享盘 <code>demo-source.zip</code>（42 文件 / 9 路由）｜ 自查方式：headless Chrome 157 + CDP
+  classmate · 前端按钮收敛与文字精简报告（两轮） ｜ 2026-12-21 ｜ 基线：共享盘 <code>demo-source.zip</code>（42 文件 / 9 路由）｜ 自查方式：headless Chrome 157 + CDP
 </footer>
 </div>
 </body>

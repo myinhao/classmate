@@ -105,19 +105,14 @@ usePageCommands(() => [
 <template>
   <main class="page stack">
     <header class="stack" style="gap: 10px">
-      <p class="eyebrow">复习管理</p>
       <h1 class="page-title">错题与间隔重复复习</h1>
-      <p class="page-subtitle">
-        拍照识题或练习中做错的题会自动进入复习队列，按「1 天 → 3 天 → 7 天」的节奏推送。
-        演示中所有操作只在前端生效，不会写入后端。
-      </p>
+      <p class="page-subtitle">演示中所有操作只在前端生效，不会写入后端。</p>
     </header>
 
     <section v-if="profile" class="grid grid--4">
       <div v-for="stat in profile.stats" :key="stat.label" class="card stat">
         <p class="tiny muted">{{ stat.label }}</p>
         <p class="stat__value">{{ stat.value }}</p>
-        <p class="tiny muted">{{ stat.hint }}</p>
       </div>
     </section>
 
@@ -131,7 +126,7 @@ usePageCommands(() => [
             <span class="tag tag--warn">{{ due.length }} 项到期</span>
           </div>
 
-          <div v-if="!due.length" class="notice notice--muted">今天没有到期的复习，去课程里学一个新知识点吧。</div>
+          <div v-if="!due.length" class="notice notice--muted">今天没有到期复习。</div>
 
           <article
             v-for="item in due"
@@ -170,7 +165,6 @@ usePageCommands(() => [
               >
                 还没掌握
               </button>
-              <span class="tiny muted">点卡片看讲解</span>
             </div>
           </article>
         </div>
@@ -192,7 +186,6 @@ usePageCommands(() => [
       <aside class="stack">
         <div class="card stack">
           <h2 class="card-title">已掌握</h2>
-          <p class="small muted">完成 3 轮复习后自动归档。</p>
           <div class="list">
             <div v-for="item in mastered" :key="item.id" class="list-row">
               <span class="tag tag--success">✓</span>
@@ -203,18 +196,6 @@ usePageCommands(() => [
             </div>
             <p v-if="!mastered.length" class="tiny muted">暂无</p>
           </div>
-        </div>
-
-        <div class="card card--soft stack">
-          <h2 class="card-title">复习规则（演示）</h2>
-          <p class="small muted">
-            答对推进一轮：1 天 → 3 天 → 7 天；连续 3 轮答对认为是已掌握。
-            答错回到第 1 轮，明天再复习。
-          </p>
-          <p class="tiny muted">
-            真实实现由后端调度，接口：<code class="mono">GET /review/items</code>、
-            <code class="mono">POST /review/items/:id/result</code>。
-          </p>
         </div>
       </aside>
     </section>

@@ -196,10 +196,7 @@ usePageCommands(() => [
         <span>拍照识题</span>
       </div>
       <h1 class="page-title">拍照识题</h1>
-      <p class="page-subtitle">
-        上传作业或试卷照片，经历「OCR 文字识别 → 题目结构化 → 知识点匹配 → 入库 → 复习」的完整流程。
-        演示版的识别结果是固定 mock，页面流程与真实后端一致。
-      </p>
+      <p class="page-subtitle">演示版本：识别结果为固定 mock，页面流程与真实后端一致。</p>
     </header>
 
     <div class="ocr-layout">
@@ -248,17 +245,9 @@ usePageCommands(() => [
             </span>
             <span class="stage__body">
               <span class="stage__label">{{ stage.label }}</span>
-              <span class="stage__detail">{{ stage.detail }}</span>
             </span>
           </li>
         </ol>
-        <div class="notice notice--muted">
-          <span>说明</span>
-          <span>
-            真实接入时：照片经对象存储上传后创建任务，前端轮询或订阅任务状态；
-            接口约定见 <code class="mono">src/services/api.ts</code> 的 <code class="mono">runOcrTask</code>。
-          </span>
-        </div>
       </aside>
     </div>
 
@@ -303,6 +292,16 @@ usePageCommands(() => [
             {{ item.name }} × {{ item.count }}
           </span>
         </div>
+
+        <details class="raws">
+          <summary>查看 OCR 原文（{{ task.questions.length }} 条）</summary>
+          <div class="raws__list">
+            <div v-for="(item, index) in task.questions" :key="item.id" class="raws__item">
+              <span class="tiny muted">第 {{ index + 1 }} 题</span>
+              <p class="mono">{{ item.rawText }}</p>
+            </div>
+          </div>
+        </details>
       </div>
 
       <article
@@ -329,16 +328,11 @@ usePageCommands(() => [
 
         <p class="question__stem"><MathText :text="item.stem" /></p>
 
-        <details class="question__raw" @click.stop>
-          <summary @click.stop>OCR 原文</summary>
-          <p class="mono">{{ item.rawText }}</p>
-        </details>
-
         <div class="row" style="gap: 6px" @click.stop>
           <span v-for="id in item.knowledgePointIds" :key="id" class="tag">{{ nameOf(id) }}</span>
         </div>
 
-        <p class="question__go">点卡片任意位置查看分步讲解 →</p>
+        <p class="question__go">查看讲解 →</p>
       </article>
     </section>
   </main>
@@ -462,12 +456,6 @@ usePageCommands(() => [
   color: var(--ink-2);
 }
 
-.stage__detail {
-  font-size: 11.5px;
-  color: var(--muted);
-  line-height: 1.5;
-}
-
 .stage--pending .stage__label {
   color: var(--muted);
 }
@@ -522,14 +510,26 @@ usePageCommands(() => [
   line-height: 1.8;
 }
 
-.question__raw summary {
-  font-size: 12px;
+.raws {
+  border-top: 1px dashed var(--line);
+  padding-top: 10px;
+}
+
+.raws summary {
+  font-size: 12.5px;
   color: var(--muted);
   cursor: pointer;
 }
 
-.question__raw p {
-  margin: 6px 0 0;
+.raws__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.raws__item p {
+  margin: 3px 0 0;
   font-size: 12px;
   color: var(--ink-2);
   background: #f7f8fa;

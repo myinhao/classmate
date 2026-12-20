@@ -89,10 +89,6 @@ const totalDuration = computed(() =>
   task.value ? (task.value.trace.reduce((sum, step) => sum + step.duration, 0) / 1000).toFixed(1) : '0',
 )
 
-function usePreset(preset: string) {
-  query.value = preset
-}
-
 usePageCommands(() => [
   {
     id: 'search.run',
@@ -120,12 +116,8 @@ usePageCommands(() => [
 <template>
   <main class="page stack">
     <header class="stack" style="gap: 10px">
-      <p class="eyebrow">刷题管理 / Agent 能力</p>
       <h1 class="page-title">按知识点搜题与出题</h1>
-      <p class="page-subtitle">
-        选定教材知识点后，Agent 会拆解检索意图、联网搜集同类题、去重分层，再生成变式题与分步解析。
-        演示版不真正联网：检索轨迹、题源与生成结果均为 mock。
-      </p>
+      <p class="page-subtitle">演示版不真正联网：检索轨迹、题源与生成结果均为 mock。</p>
     </header>
 
     <div class="search-layout">
@@ -165,26 +157,13 @@ usePageCommands(() => [
           <textarea v-model="query" rows="3" placeholder="例如：一次函数图象平移、待定系数法、深圳中考真题"></textarea>
         </label>
 
-        <div class="row" style="gap: 6px">
-          <span class="tiny muted">试试：</span>
-          <button v-for="preset in presets" :key="preset" type="button" class="chip" @click="usePreset(preset)">
-            {{ preset }}
-          </button>
-        </div>
+        <p class="tiny muted">示例：{{ presets.join(' / ') }}</p>
 
         <div class="row">
           <button type="button" class="btn btn--primary" :disabled="!canRun" @click="dispatch('search.run')">
             {{ running ? 'Agent 正在检索…' : '重新检索并出题' }}
           </button>
-          <span v-if="running" class="tiny muted">正在联网检索与生成，请稍候…</span>
-        </div>
-
-        <div class="notice notice--muted">
-          <span>接口</span>
-          <span>
-            真实实现为 <code class="mono">POST /agent/search</code>，返回 <code class="mono">trace</code> 与
-            <code class="mono">results / generated</code>，前端只负责按轨迹回放。
-          </span>
+          <span v-if="running" class="tiny muted">正在检索与生成…</span>
         </div>
       </section>
 
@@ -193,8 +172,6 @@ usePageCommands(() => [
           <h2 class="section-title">Agent 轨迹</h2>
           <span v-if="task" class="tag tag--gray">耗时 {{ totalDuration }}s</span>
         </div>
-
-        <p v-if="!task && !running" class="small muted">点击左侧按钮后，这里会显示 Agent 的思考与检索过程。</p>
 
         <ol v-if="task" class="trace">
           <li v-for="(step, index) in task.trace.slice(0, visibleSteps)" :key="step.label" class="trace__item">
@@ -327,21 +304,6 @@ usePageCommands(() => [
 
 .combo__item:hover {
   background: var(--brand-soft);
-}
-
-.chip {
-  border: 1px solid var(--line);
-  background: #fff;
-  color: var(--ink-2);
-  border-radius: 999px;
-  padding: 4px 11px;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.chip:hover {
-  border-color: var(--brand);
-  color: var(--brand);
 }
 
 .trace {

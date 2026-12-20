@@ -92,7 +92,6 @@ usePageCommands(() => [
           <span>{{ lesson.chapterTitle }}</span>
         </div>
         <h1 class="page-title">{{ lesson.title }}</h1>
-        <p class="page-subtitle">{{ lesson.subtitle }}</p>
         <div class="row">
           <span class="tag">{{ lesson.grade }}</span>
           <span class="tag tag--gray">{{ lesson.bookTitle }}</span>
@@ -232,11 +231,6 @@ usePageCommands(() => [
               <span class="tag tag--outline">{{ point.tags.join(' · ') }}</span>
             </div>
             <p class="tiny muted">{{ lesson.bookTitle }} · {{ lesson.chapterTitle }}</p>
-          </div>
-          <div class="card card--soft stack" style="gap: 8px">
-            <p class="tiny muted">配套能力</p>
-            <p class="small">交互函数图像、几何示意图与 Manim 动画均来自组件化实现，后续接入后端时只需替换数据来源。</p>
-            <p class="tiny muted">技术说明与后端替换点见命令面板里的「demo 说明」。</p>
           </div>
         </aside>
       </div>
