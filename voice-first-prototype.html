@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>classmate · 单入口 + 语音操作 · 参考原型</title>
+<style>
+:root{
+  --ink:#15181d; --ink-2:#48505b; --ink-3:#828a95;
+  --paper:#f6f4ee; --card:#fff; --line:#e3dfd4;
+  --accent:#2b5d4f; --accent-2:#3f7d6b; --accent-soft:#e8f0ec;
+  --warn:#a8442a; --warn-soft:#fbeee9;
+  --radius:14px;
+  --font:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+  --mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  font-family:var(--font);background:var(--paper);color:var(--ink);
+  display:flex;flex-direction:column;align-items:center;padding:22px 14px 30px;font-size:15px;
+}
+.topbar{
+  width:100%;max-width:760px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  margin-bottom:14px;
+}
+.topbar h1{font-size:15.5px;margin:0;font-weight:650;letter-spacing:-.01em}
+.topbar .sub{font-size:12px;color:var(--ink-3)}
+.topbar .spacer{flex:1}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;background:#fff;overflow:hidden}
+.seg button{
+  border:0;background:transparent;padding:6px 13px;font-size:12.5px;color:var(--ink-2);
+  cursor:pointer;font-family:inherit;
+}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+
+/* phone */
+.phone{
+  position:relative;width:100%;max-width:430px;height:min(760px,calc(100vh - 150px));min-height:560px;
+  background:var(--card);border:1px solid var(--line);border-radius:30px;
+  box-shadow:0 18px 48px -22px rgba(30,35,40,.35),0 2px 0 #fff inset;
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.appbar{
+  display:flex;align-items:center;gap:8px;padding:14px 18px 10px;border-bottom:1px solid var(--line);flex:none;
+}
+.appbar .dot{width:7px;height:7px;border-radius:50%;background:var(--accent-2)}
+.appbar .t{font-size:13px;font-weight:650}
+.appbar .mode{margin-left:auto;font-size:11.5px;color:var(--ink-3);font-family:var(--mono)}
+.viewport{flex:1;overflow-y:auto;padding:18px 18px 8px;scroll-behavior:smooth}
+.viewport h2{font-size:20px;margin:0 0 4px;letter-spacing:-.02em}
+.viewport .hint{font-size:12.5px;color:var(--ink-3);margin:0 0 14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+.card h3{font-size:14.5px;margin:0 0 6px}
+.card p{margin:0;font-size:13.5px;color:var(--ink-2);line-height:1.7}
+.card.active{border-color:var(--accent-2);box-shadow:0 0 0 3px var(--accent-soft)}
+.row{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:10px;border:1px solid var(--line);margin-bottom:8px;background:#fff;font-size:13.5px}
+.row .idx{font-family:var(--mono);font-size:11px;color:var(--accent);background:var(--accent-soft);padding:2px 6px;border-radius:5px;flex:none}
+.row .name{flex:1}
+.row .meta{font-size:11.5px;color:var(--ink-3)}
+.row.active{border-color:var(--accent-2);background:var(--accent-soft)}
+.opt{display:block;width:100%;text-align:left;padding:11px 13px;border:1px solid var(--line);background:#fff;border-radius:10px;margin-bottom:8px;font-size:13.5px;font-family:inherit;cursor:pointer;color:var(--ink)}
+.opt[aria-pressed="true"]{border-color:var(--accent-2);background:var(--accent-soft)}
+.opt.right{border-color:var(--accent);background:var(--accent-soft)}
+.opt.wrong{border-color:var(--warn);background:var(--warn-soft)}
+.tagline{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tag{font-size:11.5px;padding:2px 8px;border-radius:999px;background:var(--paper);border:1px solid var(--line);color:var(--ink-2)}
+.plot{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--line);border-radius:12px}
+.cube-stage{height:190px;display:grid;place-items:center;perspective:600px;background:#fff;border:1px solid var(--line);border-radius:12px}
+.cube{width:88px;height:88px;position:relative;transform-style:preserve-3d;transition:transform .9s ease}
+.cube.spin{transform:rotateX(-18deg) rotateY(360deg)}
+.cube div{position:absolute;inset:0;border:1.5px solid var(--accent-2);background:rgba(63,125,107,.06)}
+.cube .f{transform:translateZ(44px)} .cube .b{transform:rotateY(180deg) translateZ(44px)}
+.cube .l{transform:rotateY(-90deg) translateZ(44px)} .cube .r{transform:rotateY(90deg) translateZ(44px)}
+.cube .t{transform:rotateX(90deg) translateZ(44px)} .cube .bo{transform:rotateX(-90deg) translateZ(44px)}
+
+/* old button wall */
+.oldbar{
+  flex:none;border-top:1px solid var(--line);background:#fbfaf6;padding:10px 12px;
+  display:none;flex-wrap:wrap;gap:6px;max-height:150px;overflow-y:auto;
+}
+.oldbar.show{display:flex}
+.oldbar button{
+  font-family:inherit;font-size:11.5px;padding:5px 9px;border:1px solid var(--line);
+  background:#fff;border-radius:8px;color:var(--ink-2);cursor:pointer;
+}
+.oldbar button:hover{border-color:var(--accent-2);color:var(--accent)}
+.oldbar .count{width:100%;font-size:11px;color:var(--ink-3);font-family:var(--mono)}
+
+/* safety bar */
+.safety{
+  flex:none;border-top:1px solid var(--line);background:#fff;padding:9px 10px calc(9px + env(safe-area-inset-bottom));
+  display:flex;gap:6px;justify-content:space-between;align-items:center;
+}
+.safety button{
+  flex:1;min-height:44px;border:1px solid var(--line);background:#fff;border-radius:10px;
+  font-family:inherit;font-size:11.5px;color:var(--ink-2);cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.2;
+}
+.safety button .ico{font-size:15px}
+.safety button[disabled]{opacity:.4;cursor:not-allowed}
+.safety button.on{border-color:var(--warn);color:var(--warn);background:var(--warn-soft)}
+.safety #micBtn.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+
+/* orb */
+.orb-wrap{position:absolute;right:16px;bottom:74px;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:5}
+.orb{
+  width:66px;height:66px;border-radius:50%;border:0;cursor:grab;
+  background:radial-gradient(120% 120% at 30% 25%,#4e947f,#245043);
+  color:#fff;font-size:22px;display:grid;place-items:center;
+  box-shadow:0 10px 24px -8px rgba(36,80,67,.6),0 0 0 1px rgba(255,255,255,.15) inset;
+  transition:transform .12s ease, box-shadow .2s ease;touch-action:none;
+}
+.orb:active{transform:scale(.94)}
+.orb.listening{animation:pulse 1.1s infinite}
+.orb.thinking{background:radial-gradient(120% 120% at 30% 25%,#c58a4a,#7d5320)}
+.orb-label{font-size:10.5px;color:var(--ink-3);font-family:var(--mono);background:rgba(255,255,255,.85);padding:2px 7px;border-radius:6px;cursor:pointer;border:1px solid transparent}
+.orb-label:hover{border-color:var(--line);color:var(--accent)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(63,125,107,.45)}70%{box-shadow:0 0 0 16px rgba(63,125,107,0)}100%{box-shadow:0 0 0 0 rgba(63,125,107,0)}}
+
+/* feedback */
+.feedback{
+  position:absolute;left:12px;right:12px;bottom:154px;z-index:6;
+  background:#1d2126;color:#f2efe7;border-radius:12px;padding:10px 12px;font-size:12.5px;
+  display:none;box-shadow:0 10px 24px -12px rgba(0,0,0,.5);
+}
+.feedback.show{display:block}
+.feedback .heard{color:#a9b6ae;font-family:var(--mono);font-size:11.5px;margin-bottom:3px}
+.feedback .did{display:flex;align-items:center;gap:8px}
+.feedback .did span{flex:1}
+.feedback .did button{
+  border:1px solid #4a555f;background:transparent;color:#e9e4d8;border-radius:7px;
+  padding:3px 9px;font-size:11.5px;font-family:inherit;cursor:pointer;
+}
+
+/* overlays */
+.overlay{
+  position:absolute;inset:0;background:rgba(24,28,32,.42);backdrop-filter:blur(2px);
+  display:none;align-items:flex-end;z-index:20;
+}
+.overlay.show{display:flex}
+.sheet{
+  width:100%;background:#fff;border-radius:18px 18px 0 0;padding:16px 16px 20px;max-height:82%;
+  overflow-y:auto;animation:up .18s ease;
+}
+@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:translateY(0);opacity:1}}
+.sheet h3{margin:0 0 4px;font-size:15px}
+.sheet .sub{font-size:12px;color:var(--ink-3);margin:0 0 12px}
+.sheet input{
+  width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-family:inherit;
+  font-size:14px;margin-bottom:10px;outline:none;
+}
+.sheet input:focus{border-color:var(--accent-2);box-shadow:0 0 0 3px var(--accent-soft)}
+.cmd-item{
+  display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 11px;
+  border:1px solid var(--line);background:#fff;border-radius:10px;margin-bottom:7px;font-family:inherit;
+  font-size:13.5px;cursor:pointer;color:var(--ink);
+}
+.cmd-item small{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--ink-3)}
+.cmd-item:hover,.cmd-item.hl{border-color:var(--accent-2);background:var(--accent-soft)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.chips button{
+  font-family:inherit;font-size:12px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);
+  background:var(--paper);color:var(--ink-2);cursor:pointer;
+}
+.chips button:hover{border-color:var(--accent-2);color:var(--accent)}
+.sheet .note{font-size:11.5px;color:var(--ink-3);line-height:1.6;margin-top:10px}
+.btns{display:flex;gap:8px;margin-top:6px}
+.btns button{
+  flex:1;min-height:46px;border-radius:11px;font-family:inherit;font-size:14px;cursor:pointer;
+  border:1px solid var(--line);background:#fff;color:var(--ink);
+}
+.btns button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btns button.danger{background:var(--warn);color:#fff;border-color:var(--warn)}
+
+/* console */
+.console{
+  width:100%;max-width:760px;margin-top:16px;font-size:12px;color:var(--ink-3);
+  font-family:var(--mono);line-height:1.75;background:#fff;border:1px solid var(--line);
+  border-radius:10px;padding:10px 12px;max-height:120px;overflow-y:auto;
+}
+.console b{color:var(--accent);font-weight:600}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:520px){
+  body{padding:12px 8px 20px}
+  .phone{border-radius:22px;height:calc(100vh - 130px)}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <h1>classmate · 单入口 + 语音操作</h1>
+    <div class="sub">参考原型（原创实现，不含仓库代码）：同一份命令表驱动按钮、面板与语音</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="seg" role="group" aria-label="界面模式">
+    <button id="modeOld" aria-pressed="false">旧版：按钮墙</button>
+    <button id="modeNew" aria-pressed="true">新版：单入口</button>
+  </div>
+</div>
+
+<div class="phone" id="phone">
+  <div class="appbar">
+    <span class="dot"></span>
+    <span class="t">学习助手</span>
+    <span class="mode" id="modeLabel">可见控件 0</span>
+  </div>
+
+  <div class="viewport" id="view" aria-live="off"></div>
+
+  <div class="oldbar" id="oldbar">
+    <div class="count" id="oldCount"></div>
+  </div>
+
+  <div class="safety" role="toolbar" aria-label="安全控件">
+    <button data-safety="back" aria-label="返回"><span class="ico">←</span>返回</button>
+    <button data-safety="stop" aria-label="停止"><span class="ico">■</span>停止</button>
+    <button data-safety="undo" aria-label="撤销"><span class="ico">↺</span>撤销</button>
+    <button data-safety="submit" aria-label="提交答案"><span class="ico">✓</span>提交</button>
+    <button data-safety="mic" id="micBtn" class="on" aria-label="麦克风开关"><span class="ico">🎙</span>麦克风</button>
+    <button data-safety="speak" id="speakBtn" aria-label="语音播报开关"><span class="ico">🔇</span>播报</button>
+  </div>
+
+  <div class="orb-wrap">
+    <button class="orb" id="orb" aria-label="主入口：轻点回到首页，按住说话，上滑打开命令">◎</button>
+    <span class="orb-label" id="orbLabel" title="点击打开命令面板">点=首页 · 按住=说话 · ⌘K 面板</span>
+  </div>
+
+  <div class="feedback" id="feedback" role="status" aria-live="polite">
+    <div class="heard" id="heard"></div>
+    <div class="did"><span id="did"></span><button id="fbUndo">撤销</button></div>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="sheet" id="sheet"></div>
+  </div>
+</div>
+
+<div class="console" id="console" aria-live="polite"></div>
+<div class="sr" id="sr" aria-live="polite"></div>
+
+<script>
+/* =========================================================
+   classmate · 参考原型
+   结构：命令注册表 → dispatch → store 变更 → 渲染
+   按钮 / 命令面板 / 语音 三条路径共用同一个 commandId
+   ========================================================= */
+
+const $ = (s, r = document) => r.querySelector(s)
+const $$ = (s, r = document) => [...r.querySelectorAll(s)]
+
+/* ---------------- store（示意，真实项目用 Pinia） ---------------- */
+const store = {
+  view: 'home',          // home | outline | lesson | quiz | viz
+  outlineOpen: false,
+  currentSection: 1,
+  quizIndex: 0,
+  selected: null,
+  submitted: false,
+  answerRevealed: false,
+  hintLevel: 0,
+  expr: 'x^2',
+  vizMode: 'function',   // function | cube
+  micOn: true,
+  speakOn: false,
+  lastUndo: null,
+}
+
+const SECTIONS = [
+  { id: 1, name: '第 1 节 · 一元二次方程的概念', tag: '21.1' },
+  { id: 2, name: '第 2 节 · 直接开平方法', tag: '21.2' },
+  { id: 3, name: '第 3 节 · 配方法', tag: '21.2' },
+  { id: 4, name: '第 4 节 · 公式法与判别式', tag: '21.3' },
+]
+const QUESTIONS = [
+  { stem: '解方程 x² − 5x + 6 = 0', options: ['x = 2 或 x = 3', 'x = −2 或 x = −3', 'x = 1 或 x = 6', '无实数解'], answer: 0, point: '因式分解法 / 十字相乘' },
+  { stem: '方程 x² − 4x + 4 = 0 的根的情况是', options: ['两个不相等实根', '两个相等实根', '无实根', '无法判断'], answer: 1, point: '判别式 Δ = b² − 4ac' },
+]
+
+/* ---------------- 命令注册表 ---------------- */
+const registry = new Map()
+function defineCommand(def) {
+  if (registry.has(def.id)) throw new Error('重复命令 ID: ' + def.id)
+  registry.set(def.id, def)
+  return def
+}
+const allCommands = () => [...registry.values()]
+
+/* 反馈与执行 */
+function speak(text) {
+  if (!text) return
+  $('#sr').textContent = text
+  if (!store.speakOn || !('speechSynthesis' in window)) return
+  try {
+    speechSynthesis.cancel()
+    const u = new SpeechSynthesisUtterance(text)
+    u.lang = 'zh-CN'; u.rate = 1
+    speechSynthesis.speak(u)
+  } catch (e) { /* 忽略：播报是增强能力 */ }
+}
+
+let lastCmd = { id: '', at: 0 }
+let voiceHeard = ''
+function dispatch(id, args = {}, trigger = 'tap') {
+  const def = registry.get(id)
+  if (!def) { log('未注册命令 ' + id); return { ok: false } }
+  const heardText = trigger === 'voice' && voiceHeard ? '听到：' + voiceHeard : ''
+  if (def.when && !def.when()) {
+    showFeedback(heardText, '当前页面还不能这样做，我已带你回到首页', null)
+    speak('当前页面还不能这样做')
+    return { ok: false }
+  }
+  const now = Date.now()
+  if (id === lastCmd.id && now - lastCmd.at < 1200) {
+    showFeedback(heardText, '刚刚已经执行过「' + def.title + '」', null)
+    return { ok: false }
+  }
+  if (def.confirm && trigger === 'voice') {
+    speak('确定要' + def.title + '吗？请点一下确认')
+    openConfirm(def, args, voiceHeard)
+    return { ok: false }
+  }
+  lastCmd = { id, at: now }
+  const res = def.run(args, { trigger })
+  if (res && res.say) speak(res.say)
+  showFeedback(heardText, (res && res.say) || def.title, res && res.undo)
+  log('执行 ' + id + '（' + trigger + '）')
+  render()
+  return res || { ok: true }
+}
+
+/* ---------------- 命令定义 ---------------- */
+defineCommand({
+  id: 'nav.home', title: '回到首页', group: 'nav',
+  utterances: ['回到首页', '首页', '回主页', '回首页', '归位', '退出'],
+  run() {
+    store.view = 'home'; store.outlineOpen = false
+    return { say: '已回到首页' }
+  }
+})
+defineCommand({
+  id: 'nav.outline.open', title: '看大纲', group: 'nav',
+  utterances: ['看大纲', '打开大纲', '大纲', '目录', '看目录', '这章讲什么', '这章有哪些内容'],
+  run() {
+    store.view = 'outline'; store.outlineOpen = true
+    return { say: '已打开本章大纲', undo: () => { store.view = 'home'; render() } }
+  }
+})
+defineCommand({
+  id: 'nav.section.goto', title: '跳到某节', group: 'nav',
+  utterances: ['跳到第3节', '第三节', '第3节', '学习第三节'],
+  run(args) {
+    const id = Number(args.section || 1)
+    const s = SECTIONS.find(x => x.id === id) || SECTIONS[0]
+    store.view = 'lesson'; store.currentSection = s.id
+    return { say: '已跳到' + s.name }
+  }
+})
+defineCommand({
+  id: 'teach.kp.open', title: '讲知识点', group: 'teach',
+  utterances: ['讲一下一元二次方程', '讲一元二次方程', '一元二次方程', '讲知识点', '讲讲配方法'],
+  run() {
+    store.view = 'lesson'; store.currentSection = 1
+    return { say: '正在讲一元二次方程' }
+  }
+})
+defineCommand({
+  id: 'teach.replay', title: '再讲一遍', group: 'teach',
+  utterances: ['再讲一遍', '重讲', '再说一遍', '没听懂', '再讲一次'],
+  run() {
+    store.view = 'lesson'
+    return { say: '好，再讲一遍' }
+  }
+})
+defineCommand({
+  id: 'quiz.search', title: '按知识点搜题', group: 'quiz',
+  utterances: ['搜相似三角形的题', '帮我搜题', '搜题', '找几道题', '相似三角形'],
+  run(args) {
+    store.view = 'quiz'; store.quizIndex = 0; store.submitted = false; store.selected = null
+    return { say: '找到 12 道' + (args.kp || '相关') + '的题，已打开第 1 道' }
+  }
+})
+defineCommand({
+  id: 'quiz.generate', title: '出题', group: 'quiz',
+  utterances: ['出三道一元二次方程的题', '出题', '给我出道题', '出3道题', '练习一下'],
+  run(args) {
+    store.view = 'quiz'; store.quizIndex = 0; store.submitted = false; store.selected = null
+    const n = args.count || 3
+    return { say: '出好了 ' + n + ' 道一元二次方程的题' }
+  }
+})
+defineCommand({
+  id: 'quiz.next', title: '下一题', group: 'quiz',
+  utterances: ['下一题', '跳过这题', '换一题', '继续'],
+  run() {
+    const prev = store.quizIndex
+    store.quizIndex = Math.min(store.quizIndex + 1, QUESTIONS.length - 1)
+    store.selected = null; store.submitted = false; store.answerRevealed = false
+    return { say: '第 ' + (store.quizIndex + 1) + ' 题', undo: () => { store.quizIndex = prev; store.submitted = false; render() } }
+  }
+})
+defineCommand({
+  id: 'quiz.hint', title: '给点提示', group: 'quiz',
+  utterances: ['我卡住了', '给点提示', '提示一下', '不会做', '提示'],
+  run() {
+    store.hintLevel = Math.min(store.hintLevel + 1, 3)
+    const hints = ['先看能不能因式分解', '试试十字相乘：哪两个数相加得 −5、相乘得 6', '把常数项拆成两个数的积，再看和']
+    return { say: hints[store.hintLevel - 1] }
+  }
+})
+defineCommand({
+  id: 'quiz.explain.point', title: '这题考什么', group: 'quiz',
+  utterances: ['这题考什么', '考点是什么', '考什么', '这题考哪个知识点'],
+  run() {
+    return { say: '考的是' + QUESTIONS[store.quizIndex].point }
+  }
+})
+defineCommand({
+  id: 'quiz.answer.reveal', title: '看答案', group: 'quiz', confirm: true,
+  utterances: ['看答案', '答案是什么', '直接给答案'],
+  run() {
+    store.answerRevealed = true; store.submitted = true
+    return { say: '已显示答案与解析' }
+  }
+})
+defineCommand({
+  id: 'quiz.capture', title: '拍照识题', group: 'quiz',
+  utterances: ['拍照', '拍这道题', '扫一下这道题', '识别这道题'],
+  run() {
+    return { say: '演示环境不调用相机；真实项目里这里打开取景框' }
+  }
+})
+defineCommand({
+  id: 'viz.function.plot', title: '画函数图像', group: 'viz',
+  utterances: ['画y等于x的平方', '画函数图像', '画个图', '画出抛物线', '画y等于x平方'],
+  run(args) {
+    store.view = 'viz'; store.vizMode = 'function'
+    store.expr = args.expr || 'x^2'
+    return { say: '正在画 y = ' + store.expr.replace('^2', '²').replace('^3', '³') }
+  }
+})
+defineCommand({
+  id: 'viz.geometry.rotate', title: '转动正方体', group: 'viz',
+  utterances: ['把这个正方体转一下', '转一下正方体', '旋转正方体', '看立体图形'],
+  run() {
+    store.view = 'viz'; store.vizMode = 'cube'
+    setTimeout(() => { const c = $('#cube'); if (c) c.classList.toggle('spin') }, 30)
+    return { say: '已旋转视图' }
+  }
+})
+defineCommand({
+  id: 'review.today', title: '今天学了什么', group: 'nav',
+  utterances: ['我今天学了什么', '今天学了什么', '学习记录', '我的进度'],
+  run() {
+    store.view = 'home'
+    return { say: '今天学了 2 节、做了 8 道题，有 3 道需要复习' }
+  }
+})
+defineCommand({
+  id: 'system.stop', title: '停止', group: 'system',
+  utterances: ['停', '别念了', '停止', '安静'],
+  run() {
+    try { speechSynthesis.cancel() } catch (e) {}
+    return { say: '已停止' }
+  }
+})
+defineCommand({
+  id: 'system.help', title: '你能做什么', group: 'system',
+  utterances: ['你能做什么', '帮助', '怎么用', '有哪些功能'],
+  run() {
+    openPalette('')
+    return { say: '这些是我能做的事，也可以直接说' }
+  }
+})
+
+/* ---------------- 中文归一化与匹配 ---------------- */
+const LEADING = ['帮我', '请', '我想', '我要', '能不能', '可以', '麻烦', '那个', '给我']
+const TRAILING = ['吧', '呢', '啊', '呀', '一下', '好吗', '好吗？']
+function normalize(raw) {
+  let t = String(raw || '').trim().toLowerCase()
+    .replace(/[\s，。！？、,.!?；;：:"'“”‘’（）()]/g, '')
+    .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248))
+  for (const w of LEADING) if (t.startsWith(w)) t = t.slice(w.length)
+  for (const w of TRAILING) if (t.endsWith(w)) t = t.slice(0, -w.length)
+  return t
+}
+function levenshtein(a, b) {
+  const m = a.length, n = b.length
+  if (!m) return n; if (!n) return m
+  let prev = Array.from({ length: n + 1 }, (_, i) => i)
+  for (let i = 1; i <= m; i++) {
+    const cur = [i]
+    for (let j = 1; j <= n; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+    }
+    prev = cur
+  }
+  return prev[n]
+}
+function similarity(a, b) {
+  if (!a || !b) return 0
+  return 1 - levenshtein(a, b) / Math.max(a.length, b.length)
+}
+function match(raw) {
+  const text = normalize(raw)
+  if (!text) return []
+  const scored = []
+  for (const def of allCommands()) {
+    let best = 0
+    for (const u of def.utterances) {
+      const alias = normalize(u)
+      if (!alias) continue
+      if (text === alias) { best = Math.max(best, 1); continue }
+      if (text.includes(alias) || alias.includes(text)) { best = Math.max(best, 0.86); continue }
+      best = Math.max(best, similarity(text, alias) * 0.95)
+    }
+    if (best > 0.34) scored.push({ def, score: best })
+  }
+  return scored.sort((a, b) => b.score - a.score).slice(0, 3)
+}
+
+/* 槽位：第几节 / 几道题 / 函数表达式 */
+function parseSlots(raw) {
+  const t = normalize(raw), args = {}
+  const sec = t.match(/第?([0-9一二三四五六七八九十]+)[节章]/)
+  if (sec) args.section = cnNum(sec[1])
+  const cnt = t.match(/出([0-9一二两三四五六七八九十]+)道/)
+  if (cnt) args.count = cnNum(cnt[1])
+  const expr = spokenExpr(raw)
+  if (expr) args.expr = expr
+  const kp = ['相似三角形', '一元二次方程', '二次函数', '勾股定理'].find(k => t.includes(k))
+  if (kp) args.kp = kp
+  return args
+}
+function cnNum(s) {
+  if (/^\d+$/.test(s)) return Number(s)
+  const map = { 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 }
+  if (s === '十') return 10
+  if (s.length === 2 && s[0] === '十') return 10 + (map[s[1]] || 0)
+  return map[s] || 1
+}
+function spokenExpr(raw) {
+  let s = String(raw).toLowerCase().replace(/[，。！？、,.!?]/g, '')
+  if (!/画|图|函数|抛物线/.test(s)) return ''
+  s = s.replace(/等于|y=|＝/g, '')
+  s = s.replace(/的平方/g, '^2').replace(/的立方/g, '^3').replace(/平方/g, '^2')
+  s = s.replace(/sin\s*x/g, 'sin(x)').replace(/cos\s*x/g, 'cos(x)')
+  const m = s.match(/[0-9x+\-*/^().]*x[0-9x+\-*/^().]*|[0-9]+\/[0-9]+/)
+  const cand = m ? m[0] : ''
+  return /^[0-9x+\-*/^().]+$/.test(cand) ? cand : ''
+}
+
+/* ---------------- 语音识别 ---------------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition
+let rec = null, listening = false, heardFinal = '', heardInterim = ''
+let pressTimer = null, pressing = false, startY = 0, longPressed = false
+
+function setOrb(state, label) {
+  const orb = $('#orb')
+  orb.classList.remove('listening', 'thinking')
+  if (state === 'listening') orb.classList.add('listening')
+  if (state === 'thinking') orb.classList.add('thinking')
+  $('#orbLabel').textContent = label
+}
+
+function startListening() {
+  if (!store.micOn) { showFeedback('', '麦克风已关闭，可点麦克风开启', null); return }
+  longPressed = true
+  heardFinal = ''; heardInterim = ''
+  if (!SR) { openSimulate(); setOrb('idle', '点=首页 · 按住=说话'); return }
+  try {
+    rec = new SR()
+    rec.lang = 'zh-CN'; rec.continuous = false; rec.interimResults = true; rec.maxAlternatives = 1
+    rec.onstart = () => { listening = true; setOrb('listening', '正在听…松手结束') }
+    rec.onresult = e => {
+      let fin = '', itm = ''
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i]
+        if (r.isFinal) fin += r[0].transcript; else itm += r[0].transcript
+      }
+      if (fin) heardFinal += fin
+      if (itm) { heardInterim = itm; showFeedback('听到：' + (heardFinal + itm), '…', null) }
+    }
+    rec.onerror = ev => {
+      listening = false; setOrb('idle', '点=首页 · 按住=说话')
+      const code = ev.error
+      log('识别错误：' + code)
+      if (code === 'not-allowed' || code === 'service-not-allowed') {
+        showFeedback('', '没有麦克风权限，已切到打字下达命令', null)
+        openSimulate()
+      } else if (code === 'no-speech') {
+        showFeedback('', '没听到声音，再说一次？', null)
+      } else {
+        openSimulate()
+      }
+    }
+    rec.onend = () => {
+      listening = false; setOrb('idle', '点=首页 · 按住=说话')
+      const text = (heardFinal || heardInterim).trim()
+      if (!text) return
+      resolveVoice(text)
+    }
+    rec.start()
+  } catch (e) {
+    openSimulate()
+  }
+}
+function stopListening() {
+  if (rec && listening) { try { rec.stop() } catch (e) {} }
+  else if (rec) { try { rec.abort() } catch (e) {} }
+}
+
+function resolveVoice(text) {
+  voiceHeard = text
+  setOrb('thinking', '正在理解…')
+  log('识别：' + text)
+  setTimeout(() => {
+    setOrb('idle', '点=首页 · 按住=说话')
+    const cands = match(text)
+    if (!cands.length) return fallback(text)
+    const top = cands[0]
+    const args = parseSlots(text)
+    if (top.score >= 0.86) return runVoice(top.def.id, args)
+    if (top.score >= 0.55) return openConfirm(top.def, args, text, cands)
+    return openCandidates(text, cands, args)
+  }, 260)
+}
+function runVoice(id, args) {
+  dispatch(id, args, 'voice')
+}
+function fallback(text) {
+  showFeedback('听到：' + text, '没听懂，已打开命令面板——点一个就行', null)
+  speak('没听懂，我把能做的事列出来了')
+  openPalette(text)
+}
+
+/* ---------------- 覆盖层 ---------------- */
+const overlay = $('#overlay'), sheet = $('#sheet')
+function closeOverlay() { overlay.classList.remove('show'); sheet.innerHTML = '' }
+overlay.addEventListener('click', e => { if (e.target === overlay) closeOverlay() })
+
+function openPalette(prefill = '') {
+  overlay.classList.add('show')
+  sheet.innerHTML = `
+    <h3>命令面板</h3>
+    <p class="sub">输入「大纲」「出题」「画图」，或直接搜索知识点。这就是语音失败时的降级出口。</p>
+    <input id="paletteInput" placeholder="搜索命令或知识点…" value="${prefill.replace(/"/g, '&quot;')}" autocomplete="off">
+    <div id="paletteList"></div>
+    <p class="note">同一张命令表：面板里的每一项，都能用一句语音触发；反过来也一样。</p>`
+  const input = $('#paletteInput')
+  const draw = () => {
+    const q = normalize(input.value)
+    const list = allCommands().filter(d => {
+      if (!q) return true
+      return normalize(d.title).includes(q) || d.utterances.some(u => normalize(u).includes(q)) || normalize(d.id).includes(q)
+    })
+    $('#paletteList').innerHTML = list.map(d => `
+      <button class="cmd-item" data-cmd="${d.id}">
+        <span>${d.title}</span><small>${d.group}</small>
+      </button>`).join('') || '<p class="note">没有匹配的命令，换个说法试试。</p>'
+  }
+  input.addEventListener('input', draw)
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      const first = $('#paletteList .cmd-item')
+      if (first) { const id = first.dataset.cmd; closeOverlay(); dispatch(id, parseSlots(input.value), 'palette') }
+    }
+    if (e.key === 'Escape') closeOverlay()
+  })
+  draw()
+  setTimeout(() => input.focus(), 30)
+}
+
+function openCandidates(text, cands, args) {
+  overlay.classList.add('show')
+  sheet.innerHTML = `
+    <h3>你是想说…</h3>
+    <p class="sub">听到「${text}」。不确定时我不会猜着执行，点一个就好。</p>
+    ${cands.map(c => `<button class="cmd-item" data-cand="${c.def.id}">
+        <span>${c.def.title}</span><small>${Math.round(c.score * 100)}%</small></button>`).join('')}
+    <div class="btns"><button id="candCancel">都不是，我说错了</button></div>`
+  $$('[data-cand]', sheet).forEach(b => b.onclick = () => {
+    const id = b.dataset.cand; closeOverlay(); dispatch(id, args, 'voice')
+  })
+  $('#candCancel').onclick = () => { closeOverlay(); openPalette('') }
+}
+
+function openConfirm(def, args, heard, cands) {
+  overlay.classList.add('show')
+  sheet.innerHTML = `
+    <h3>${def.confirm ? '需要确认' : '确认一下'}</h3>
+    <p class="sub">${heard ? '听到「' + heard + '」。' : ''}${def.confirm ? '这个动作会改变学习记录，需要你点一下确认。' : '我不太确定，是这个意思吗？'}</p>
+    <div class="btns">
+      <button id="cfNo">不是</button>
+      <button id="cfYes" class="${def.confirm ? 'danger' : 'primary'}">是，${def.title}</button>
+    </div>
+    ${cands && cands.length > 1 ? `<p class="note">也可能是：${cands.slice(1).map(c => c.def.title).join('、')}</p>` : ''}`
+  $('#cfNo').onclick = () => { closeOverlay(); openPalette(heard || '') }
+  $('#cfYes').onclick = () => { closeOverlay(); dispatch(def.id, args, def.confirm ? 'tap' : 'voice') }
+}
+
+function openSimulate() {
+  overlay.classList.add('show')
+  const phrases = ['看大纲', '跳到第3节', '讲一下一元二次方程', '出三道一元二次方程的题', '给点提示', '画y等于x的平方', '这题考什么', '我今天学了什么', '看大刚']
+  sheet.innerHTML = `
+    <h3>这里没有可用的语音识别</h3>
+    <p class="sub">当前浏览器不支持 Web Speech（或没有麦克风权限）。为了让你看到完整链路，这里改成「打一句话」，走的仍是同一套归一化、匹配与兜底。</p>
+    <div class="chips">${phrases.map(p => `<button data-phrase="${p}">${p}</button>`).join('')}</div>
+    <input id="simInput" placeholder="直接说（打）一句，例如：看大纲" autocomplete="off">
+    <div class="btns"><button id="simGo" class="primary">发送</button><button id="simCancel">取消</button></div>
+    <p class="note">「看大刚」是同音口误，用来演示：系统会复述确认，而不是直接执行。</p>`
+  $$('[data-phrase]', sheet).forEach(b => b.onclick = () => { $('#simInput').value = b.dataset.phrase; $('#simInput').focus() })
+  const go = () => {
+    const text = $('#simInput').value.trim()
+    if (!text) return
+    closeOverlay()
+    showFeedback('听到：' + text, '正在理解…', null)
+    resolveVoice(text)
+  }
+  $('#simGo').onclick = go
+  $('#simInput').addEventListener('keydown', e => { if (e.key === 'Enter') go() })
+  $('#simCancel').onclick = closeOverlay
+  setTimeout(() => $('#simInput').focus(), 40)
+}
+
+/* ---------------- 反馈条 ---------------- */
+let fbTimer = null
+function showFeedback(heard, did, undo) {
+  const fb = $('#feedback')
+  $('#heard').textContent = heard || ''
+  $('#did').textContent = did || ''
+  $('#heard').style.display = heard ? 'block' : 'none'
+  fb.classList.add('show')
+  const btn = $('#fbUndo')
+  if (undo) {
+    btn.style.display = ''
+    btn.onclick = () => { undo(); fb.classList.remove('show'); render(); log('撤销') }
+  } else {
+    btn.style.display = 'none'
+  }
+  clearTimeout(fbTimer)
+  fbTimer = setTimeout(() => fb.classList.remove('show'), undo ? 6500 : 3200)
+}
+
+/* ---------------- 渲染 ---------------- */
+function render() {
+  const v = $('#view')
+  if (store.view === 'home') {
+    v.innerHTML = `
+      <h2>晚上好</h2>
+      <p class="hint">今天的学习建议：先把「配方法」过一遍，再做 3 道题</p>
+      <div class="card">
+        <h3>第 21 章 · 一元二次方程</h3>
+        <p>已完成 2 / 4 节 · 练习正确率 75%</p>
+      </div>
+      <div class="card">
+        <h3>待复习 3 题</h3>
+        <p>都错在「符号」上，建议先看讲解再重做</p>
+      </div>
+      <div class="card">
+        <h3>试试这样说</h3>
+        <p>「看大纲」「出三道一元二次方程的题」「画 y 等于 x 的平方」</p>
+      </div>`
+  } else if (store.view === 'outline') {
+    v.innerHTML = `
+      <h2>本章大纲</h2>
+      <p class="hint">第 21 章 · 一元二次方程（深圳版 · 九年级上）</p>
+      ${SECTIONS.map(s => `
+        <div class="row ${s.id === store.currentSection ? 'active' : ''}" data-section="${s.id}">
+          <span class="idx">${s.tag}</span>
+          <span class="name">${s.name}</span>
+          <span class="meta">${s.id === store.currentSection ? '当前' : '未学'}</span>
+        </div>`).join('')}
+      <p class="hint" style="margin-top:10px">试着说「跳到第 3 节」，或按住主入口说「看大纲」。</p>`
+    $$('[data-section]', v).forEach(r => r.onclick = () => dispatch('nav.section.goto', { section: r.dataset.section }, 'tap'))
+  } else if (store.view === 'lesson') {
+    const s = SECTIONS.find(x => x.id === store.currentSection) || SECTIONS[0]
+    v.innerHTML = `
+      <h2>${s.name}</h2>
+      <p class="hint">${s.tag} · 课程页</p>
+      <div class="tagline"><span class="tag">一元二次方程</span><span class="tag">配方法</span><span class="tag">中考高频</span></div>
+      <div class="card">
+        <h3>讲解</h3>
+        <p>把方程整理成 x² + bx + c = 0 之后，如果左边能配成完全平方，就可以直接开平方求解。<br>
+        以 x² − 5x + 6 = 0 为例：先找两个数，相加得 −5、相乘得 6，得到 (x − 2)(x − 3) = 0。</p>
+      </div>
+      <div class="card">
+        <h3>关键一步</h3>
+        <p>判别式 Δ = b² − 4ac 决定根的情况；Δ &gt; 0 两个不等实根，Δ = 0 两个相等实根。</p>
+      </div>
+      <p class="hint">试着说「再讲一遍」「给点提示」「出三道题」。</p>`
+  } else if (store.view === 'quiz') {
+    const q = QUESTIONS[store.quizIndex]
+    v.innerHTML = `
+      <h2>第 ${store.quizIndex + 1} 题</h2>
+      <p class="hint">来自「一元二次方程」题库 · 共 ${QUESTIONS.length} 题（原型示例数据）</p>
+      <div class="card"><h3>${q.stem}</h3>
+        <p>${store.hintLevel ? '提示 ' + store.hintLevel + '：' + ['先看能不能因式分解', '试试十字相乘：相加得 −5、相乘得 6', '把常数项拆成两个数的积'][store.hintLevel - 1] : '可以先自己想一想，需要时说「给点提示」。'}</p>
+      </div>
+      ${q.options.map((o, i) => `
+        <button class="opt ${store.answerRevealed && i === q.answer ? 'right' : ''} ${store.submitted && store.selected === i && i !== q.answer ? 'wrong' : ''}"
+          data-opt="${i}" aria-pressed="${store.selected === i}">${String.fromCharCode(65 + i)}. ${o}</button>`).join('')}
+      ${store.submitted ? `<div class="card"><h3>${store.selected === q.answer ? '答对了' : '再想想'}</h3><p>考点：${q.point}。正确答案：${String.fromCharCode(65 + q.answer)}</p></div>` : ''}
+      <p class="hint">说「这题考什么」「看答案」，或点下方「提交」。</p>`
+    $$('[data-opt]', v).forEach(b => b.onclick = () => {
+      if (store.submitted) return
+      store.selected = Number(b.dataset.opt); render()
+    })
+  } else if (store.view === 'viz') {
+    v.innerHTML = store.vizMode === 'function'
+      ? `<h2>函数图像</h2><p class="hint">y = ${store.expr.replace('^2', '²').replace('^3', '³')}</p>${plotSVG(store.expr)}
+         <p class="hint">说「画 y 等于 x 的平方」可以换一条曲线；真实项目里由 Manim 或前端绘图管线渲染。</p>`
+      : `<h2>立体几何</h2><p class="hint">正方体 · 说「把这个正方体转一下」</p>
+         <div class="cube-stage"><div class="cube" id="cube">
+           <div class="f"></div><div class="b"></div><div class="l"></div><div class="r"></div><div class="t"></div><div class="bo"></div>
+         </div></div>
+         <p class="hint">离散指令（转一下）交给语音，连续调节（拖角度）交给触控。</p>`
+  }
+  updateChrome()
+}
+
+function plotSVG(expr) {
+  const W = 340, H = 220, cx = W / 2, cy = H / 2, sx = 36, sy = 36
+  const safe = String(expr).replace(/\^/g, '**')
+  let fn
+  try { fn = new Function('x', 'with(Math){return ' + safe + '}') } catch (e) { fn = () => NaN }
+  let d = '', pen = false
+  for (let px = 0; px <= W; px += 1) {
+    const x = (px - cx) / sx
+    let y
+    try { y = fn(x) } catch (e) { y = NaN }
+    if (!isFinite(y) || Math.abs(y) > 6) { pen = false; continue }
+    const py = cy - y * sy
+    d += (pen ? 'L' : 'M') + px.toFixed(1) + ' ' + py.toFixed(1) + ' '
+    pen = true
+  }
+  let grid = ''
+  for (let x = -4; x <= 4; x++) {
+    grid += `<line x1="${cx + x * sx}" y1="0" x2="${cx + x * sx}" y2="${H}" stroke="#eeece4" stroke-width="1"/>`
+  }
+  for (let y = -3; y <= 3; y++) {
+    grid += `<line x1="0" y1="${cy - y * sy}" x2="${W}" y2="${cy - y * sy}" stroke="#eeece4" stroke-width="1"/>`
+  }
+  return `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="函数图像">
+    ${grid}
+    <line x1="0" y1="${cy}" x2="${W}" y2="${cy}" stroke="#b9b3a4" stroke-width="1.2"/>
+    <line x1="${cx}" y1="0" x2="${cx}" y2="${H}" stroke="#b9b3a4" stroke-width="1.2"/>
+    <path d="${d}" fill="none" stroke="#2b5d4f" stroke-width="2.2" stroke-linecap="round"/>
+  </svg>`
+}
+
+/* 安全控件与模式 */
+function updateChrome() {
+  const oldMode = document.body.dataset.mode === 'old'
+  const visible = (oldMode ? $$('#oldbar button').length : 0) + 1 + 6
+  $('#modeLabel').textContent = '可见控件 ' + visible + ' · ' + (oldMode ? '旧版' : '新版')
+  $('#micBtn').classList.toggle('on', store.micOn)
+  $('#micBtn').classList.toggle('off', !store.micOn)
+  $('#speakBtn').classList.toggle('on', store.speakOn)
+  $('#speakBtn').querySelector('.ico').textContent = store.speakOn ? '🔊' : '🔇'
+  const submitBtn = $('[data-safety="submit"]')
+  submitBtn.disabled = store.view !== 'quiz'
+  $('#oldbar').classList.toggle('show', oldMode)
+}
+
+/* 旧版按钮墙：同样的命令，换成 18 个按钮 */
+function buildOldBar() {
+  const items = [
+    ['nav.home', '首页'], ['nav.outline.open', '大纲'], ['nav.section.goto', '第 1 节', 1], ['nav.section.goto', '第 3 节', 3],
+    ['teach.kp.open', '看讲解'], ['teach.replay', '重讲'], ['quiz.search', '搜题'], ['quiz.generate', '出题'],
+    ['quiz.capture', '拍照'], ['quiz.hint', '提示'], ['quiz.explain.point', '考点'], ['quiz.answer.reveal', '答案'],
+    ['viz.function.plot', '画图'], ['viz.geometry.rotate', '立体图'], ['review.today', '今日'],
+    ['system.help', '帮助'], ['system.stop', '停止'], ['nav.home', '回到首页']
+  ]
+  $('#oldbar').innerHTML = `<div class="count">旧版：${items.length} 个按钮 + 6 个安全控件，功能与新版完全一致</div>` +
+    items.map(([id, label, arg]) => `<button data-cmd="${id}"${arg ? ' data-arg="' + arg + '"' : ''}>${label}</button>`).join('')
+}
+
+/* ---------------- 全局事件 ---------------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-cmd]')
+  if (b) {
+    const id = b.dataset.cmd
+    const args = {}
+    if (b.dataset.arg) args.section = Number(b.dataset.arg)
+    closeOverlay()
+    dispatch(id, args, 'tap')
+    return
+  }
+  const s = e.target.closest('[data-safety]')
+  if (!s) return
+  const act = s.dataset.safety
+  if (act === 'back') {
+    if (store.view === 'home') showFeedback('', '已经在首页了', null)
+    else { store.view = store.view === 'quiz' || store.view === 'viz' ? 'lesson' : 'home'; render(); showFeedback('', '已返回', null) }
+  }
+  if (act === 'stop') {
+    try { speechSynthesis.cancel() } catch (e) {}
+    if (listening) stopListening()
+    showFeedback('', '已停止朗读与录音', null)
+  }
+  if (act === 'undo') {
+    const fbBtn = $('#fbUndo')
+    if (fbBtn.style.display !== 'none' && fbBtn.onclick) { fbBtn.onclick() }
+    else showFeedback('', '没有可撤销的操作', null)
+  }
+  if (act === 'submit') {
+    if (store.view !== 'quiz') return
+    if (store.selected === null) { showFeedback('', '先选一个答案', null); return }
+    store.submitted = true; render()
+    showFeedback('', store.selected === QUESTIONS[store.quizIndex].answer ? '已提交：答对了' : '已提交：这题错了，要不要看提示？', null)
+  }
+  if (act === 'mic') {
+    store.micOn = !store.micOn
+    if (!store.micOn && listening) stopListening()
+    render()
+    showFeedback('', store.micOn ? '麦克风已开启' : '麦克风已关闭（录音指示消失）', null)
+  }
+  if (act === 'speak') {
+    store.speakOn = !store.speakOn
+    if (!store.speakOn) { try { speechSynthesis.cancel() } catch (e) {} }
+    render()
+    showFeedback('', store.speakOn ? '语音播报已开启（默认关闭，适合教室）' : '语音播报已关闭，反馈改为文字', null)
+  }
+})
+
+const orb = $('#orb')
+orb.addEventListener('pointerdown', e => {
+  e.preventDefault()
+  pressing = true; longPressed = false; startY = e.clientY
+  try { orb.setPointerCapture(e.pointerId) } catch (err) {}
+  pressTimer = setTimeout(() => { if (pressing) startListening() }, 300)
+})
+orb.addEventListener('pointermove', e => {
+  if (!pressing) return
+  if (startY - e.clientY > 40 && !listening) {
+    clearTimeout(pressTimer); pressing = false
+    setOrb('idle', '点=首页 · 按住=说话')
+    openPalette('')
+  }
+})
+orb.addEventListener('pointerup', e => {
+  if (!pressing) return
+  pressing = false
+  clearTimeout(pressTimer)
+  if (listening) { stopListening(); return }
+  if (!longPressed) {
+    store.view = 'home'; store.outlineOpen = false
+    render(); showFeedback('', '已回到首页（主入口短按 = 归位）', null)
+  }
+})
+orb.addEventListener('pointerleave', () => { if (pressing && !listening) { clearTimeout(pressTimer); pressing = false } })
+$('#orbLabel').addEventListener('click', () => openPalette(''))
+
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openPalette('') }
+  if (e.key === 'Escape') closeOverlay()
+})
+
+$('#modeOld').onclick = () => setMode('old')
+$('#modeNew').onclick = () => setMode('new')
+function setMode(m) {
+  document.body.dataset.mode = m
+  $('#modeOld').setAttribute('aria-pressed', String(m === 'old'))
+  $('#modeNew').setAttribute('aria-pressed', String(m === 'new'))
+  render()
+  log(m === 'old' ? '切换到旧版：18 个按钮，功能与新版完全一致' : '切换到新版：1 个主入口 + 6 个安全控件')
+}
+
+function log(msg) {
+  const c = $('#console')
+  const t = new Date().toLocaleTimeString('zh-CN', { hour12: false })
+  c.innerHTML += `<div><b>${t}</b> ${msg}</div>`
+  c.scrollTop = c.scrollHeight
+}
+
+/* ---------------- 启动 ---------------- */
+document.body.dataset.mode = 'new'
+buildOldBar()
+setMode('new')
+log('原型已就绪。' + (SR ? '检测到 Web Speech，可按住主入口说话。' : '当前浏览器无 Web Speech，按住主入口会打开「打字下达命令」。'))
+log('试试：按住 ◎ 说「看大纲」；或按 Ctrl/⌘+K 打开命令面板。')
+</script>
+</body>
+</html>

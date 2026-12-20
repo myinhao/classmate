@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>classmate · 减少按钮与语音操作页面 · 前端方案调研</title>
+<style>
+:root{
+  --ink:#15181d; --ink-2:#3d444e; --ink-3:#6b7480;
+  --paper:#fbfaf6; --paper-2:#f4f2ec; --line:#e2ded3;
+  --accent:#2b5d4f; --accent-2:#3f7d6b; --accent-soft:#e8f0ec;
+  --warn:#a8442a; --warn-soft:#fbeee9;
+  --note:#33507e; --note-soft:#eaeff8;
+  --code-bg:#1d2126; --code-ink:#e6e3da;
+  --radius:10px;
+  --font:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;
+  --mono:"SF Mono",ui-monospace,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--font);font-size:15.5px;line-height:1.78;
+  font-feature-settings:"tnum" 0;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px 96px}
+.layout{display:grid;grid-template-columns:212px minmax(0,1fr);gap:52px;align-items:start}
+@media (max-width:960px){.layout{grid-template-columns:1fr;gap:0}.toc{display:none}}
+
+/* ---------- header ---------- */
+header.hero{
+  padding:64px 0 34px;border-bottom:1px solid var(--line);margin-bottom:40px;
+}
+.kicker{
+  font-size:12px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--accent);font-weight:600;margin-bottom:18px;
+}
+h1{
+  font-size:40px;line-height:1.24;margin:0 0 16px;letter-spacing:-.02em;font-weight:700;
+}
+h1 .thin{color:var(--ink-3);font-weight:400}
+.lede{font-size:17px;color:var(--ink-2);max-width:760px;margin:0 0 26px}
+.meta-row{display:flex;flex-wrap:wrap;gap:10px}
+.chip{
+  display:inline-block;padding:4px 11px;border:1px solid var(--line);border-radius:999px;
+  font-size:12.5px;color:var(--ink-2);background:#fff;
+}
+.chip.strong{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+
+/* ---------- toc ---------- */
+.toc{position:sticky;top:28px;font-size:13px}
+.toc-title{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-bottom:12px}
+.toc a{display:block;color:var(--ink-2);text-decoration:none;padding:4px 0;border-left:2px solid transparent;padding-left:10px}
+.toc a:hover{color:var(--accent);border-left-color:var(--accent-2)}
+.toc a.sub{padding-left:22px;font-size:12.5px;color:var(--ink-3)}
+
+/* ---------- sections ---------- */
+section{margin:0 0 58px;scroll-margin-top:24px}
+h2{
+  font-size:24px;line-height:1.35;margin:0 0 6px;letter-spacing:-.01em;font-weight:700;
+  display:flex;gap:12px;align-items:baseline;
+}
+h2 .num{
+  font-size:12px;font-family:var(--mono);color:var(--accent);font-weight:600;
+  border:1px solid var(--accent-2);border-radius:4px;padding:1px 6px;flex:none;
+}
+h3{font-size:17.5px;margin:34px 0 10px;font-weight:650;letter-spacing:-.005em}
+h4{font-size:15px;margin:22px 0 6px;font-weight:650;color:var(--ink-2)}
+p{margin:0 0 14px}
+ul,ol{margin:0 0 16px;padding-left:22px}
+li{margin:0 0 7px}
+strong{font-weight:650}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(43,93,79,.28)}
+a:hover{border-bottom-color:var(--accent)}
+.small{font-size:13px;color:var(--ink-3)}
+.sub{color:var(--ink-3);font-weight:400}
+hr{border:0;border-top:1px solid var(--line);margin:38px 0}
+
+/* ---------- callouts ---------- */
+.box{border-radius:var(--radius);padding:18px 20px;margin:20px 0;border:1px solid var(--line);background:#fff}
+.box .label{
+  font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;
+  display:block;margin-bottom:7px;
+}
+.box p:last-child{margin-bottom:0}
+.box.note{background:var(--note-soft);border-color:#ccd8ee}
+.box.note .label{color:var(--note)}
+.box.warn{background:var(--warn-soft);border-color:#eccfc4}
+.box.warn .label{color:var(--warn)}
+.box.rec{background:var(--accent-soft);border-color:#c8ddd4}
+.box.rec .label{color:var(--accent)}
+
+/* ---------- tables ---------- */
+.tw{overflow-x:auto;margin:20px 0;border:1px solid var(--line);border-radius:var(--radius);background:#fff}
+table{border-collapse:collapse;width:100%;font-size:13.6px;line-height:1.6}
+caption{caption-side:top;text-align:left;padding:12px 16px 0;font-size:12.5px;color:var(--ink-3)}
+th,td{padding:10px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+thead th{background:var(--paper-2);font-size:12.5px;font-weight:650;color:var(--ink-2);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+td code,th code{white-space:nowrap}
+code{
+  font-family:var(--mono);font-size:12.5px;background:#efede6;color:#33302a;
+  padding:1px 5px;border-radius:4px;
+}
+pre{
+  background:var(--code-bg);color:var(--code-ink);padding:18px 20px;border-radius:var(--radius);
+  overflow-x:auto;font-family:var(--mono);font-size:12.6px;line-height:1.7;margin:18px 0;
+}
+pre code{background:none;color:inherit;padding:0;font-size:inherit}
+pre .c{color:#8f9a86}
+pre .k{color:#e3b06b}
+pre .s{color:#9ecf9a}
+
+/* ---------- case cards ---------- */
+.case{
+  border:1px solid var(--line);border-radius:var(--radius);background:#fff;
+  padding:20px 22px;margin:18px 0;
+}
+.case-h{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;margin-bottom:4px}
+.case-h .name{font-size:16.5px;font-weight:700}
+.case-h .kind{font-size:11.5px;color:var(--accent);background:var(--accent-soft);border-radius:4px;padding:2px 7px}
+.case dl{display:grid;grid-template-columns:78px minmax(0,1fr);gap:6px 14px;margin:12px 0 0;font-size:13.8px}
+.case dt{color:var(--ink-3);font-size:12.5px;padding-top:2px}
+.case dd{margin:0}
+.case .src{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:12.4px;color:var(--ink-3)}
+.case .src a{color:var(--ink-2)}
+.ok{color:var(--accent);font-weight:600}
+.no{color:var(--warn);font-weight:600}
+
+/* ---------- split / matrix ---------- */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
+@media (max-width:760px){.split{grid-template-columns:1fr}}
+.panel{border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;background:#fff}
+.panel h4{margin-top:0}
+.panel.voice{border-top:3px solid var(--accent-2)}
+.panel.touch{border-top:3px solid #8f7cc0}
+.panel.safe{border-top:3px solid var(--warn)}
+.panel ul{margin-bottom:0}
+
+/* ---------- pipeline ---------- */
+.pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px;margin:20px 0}
+.pipe .step{
+  background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:12.8px;position:relative;
+}
+.pipe .step b{display:block;font-size:12px;font-family:var(--mono);color:var(--accent);margin-bottom:3px}
+.pipe .step span{color:var(--ink-3);font-size:12px;display:block;margin-top:3px}
+
+/* ---------- misc ---------- */
+.tag{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:4px;background:var(--paper-2);color:var(--ink-2);border:1px solid var(--line);margin-right:5px}
+.assume{background:#fff8e6;border:1px solid #ecd9a8;border-radius:8px;padding:14px 16px;font-size:13.5px;color:#6b5420}
+.assume b{color:#8a6a12}
+footer{border-top:1px solid var(--line);padding-top:24px;color:var(--ink-3);font-size:12.8px}
+@media print{
+  body{background:#fff}
+  .toc{display:none}
+  .layout{grid-template-columns:1fr}
+  .case,pre,.tw{break-inside:avoid}
+  a{color:var(--ink);border:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="kicker">前端案例调研 · classmate</div>
+  <h1>减少按钮，<span class="thin">用一个主入口 + 语音对话承载页面操作</span></h1>
+  <p class="lede">
+    面向初中数学（深圳教材）的学习辅助产品，前端 Vue 3 + TypeScript + Vite。本文回答一个问题：怎样把「一堆分散的功能按钮」收敛成「极少数固定入口」，其余交给语音对话，同时不牺牲可用性、安全性和无障碍。
+  </p>
+  <div class="meta-row">
+    <span class="chip strong">获取时间：2026-12-21</span>
+    <span class="chip">范围：前端 / 教育 / 学习类产品</span>
+    <span class="chip">配套原型：voice-first-prototype.html</span>
+    <span class="chip">仓库：myinhao/classmate（Apache-2.0）</span>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="toc">
+    <div class="toc-title">目录</div>
+    <a href="#verdict">00 · 结论先行</a>
+    <a href="#facts">01 · 仓库事实核对</a>
+    <a href="#model">02 · 主入口模型</a>
+    <a class="sub" href="#division">语音 / 按钮分工边界</a>
+    <a class="sub" href="#safety">必须保留的实体控件</a>
+    <a href="#layers">03 · 五层收敛策略</a>
+    <a href="#cases">04 · 案例库（12 例）</a>
+    <a href="#voice">05 · 语音操作链路</a>
+    <a class="sub" href="#asr">ASR 选型取舍</a>
+    <a class="sub" href="#intent">意图映射与兜底</a>
+    <a href="#code">06 · Vue 落地结构</a>
+    <a href="#plan">07 · 分阶段改造</a>
+    <a href="#risk">08 · 风险与许可</a>
+    <a href="#refs">09 · 参考资料</a>
+    <a href="#open">10 · 待确认问题</a>
+  </nav>
+
+  <main>
+
+  <!-- ==================== 结论 ==================== -->
+  <section id="verdict">
+    <h2><span class="num">00</span>结论先行</h2>
+    <p>先把最重要的判断放在前面，细节与出处见后文。</p>
+    <ol>
+      <li><strong>「减少按钮」不等于删功能，而是把功能从视觉层搬到命令层。</strong>建一张<strong>单一命令注册表</strong>，让按钮、命令面板、语音、快捷键、无障碍入口全部指向同一个 <code>commandId</code>。这样删掉一个按钮不会丢能力，语音说错也只需换一条入口回来。</li>
+      <li><strong>主入口只做三件事：归位、说话、中断。</strong>短按回稳定起点（今日学习 / 大纲），长按按住说话，再按一次立刻停止。参考 iPhone 的 Home 键逻辑——一个物理键承担「回主屏 + 长按唤起 Siri + 打断当前状态」，其余功能收敛进系统而非堆在桌面。</li>
+      <li><strong>必须保留实体按钮的是「安全类」而非「功能类」：</strong>麦克风开关与录音指示、停止/暂停、返回、提交/确认、撤销、静音。这几类在嘈杂环境、公共场合、误识别之后是唯一可靠的逃生舱，不能交给语音。</li>
+      <li><strong>语音只做「目标离散、可撤销、不需要精细调节」的动作</strong>，例如「看大纲」「出三道一元二次方程的题」「画 y 等于 x 的平方」。连续输入（拖点、手写、裁剪拍照框）、破坏性动作（提交、删除）、即时开关（暂停、静音）留给触控。</li>
+      <li><strong>语音产品成败在「反馈」而不是识别率。</strong>每次必须给出「我听到了什么 + 我做了什么 + 可以撤销」。识别不确定时复述确认或给候选卡片，绝不在低置信度下猜着执行。</li>
+      <li><strong>技术路线：抽象 ASR Provider，先用浏览器 Web Speech 打通闭环，生产环境换云端流式 ASR 加热词。</strong>Web Speech 零基建但中文准确率、热词、平台一致性都受限（caniuse 显示 Edge 桌面被标注为不支持、Firefox 默认关闭、Safari 依赖系统 Siri），不能把它写成唯一路径。</li>
+      <li><strong>语音永远不能是唯一输入方式</strong>——这既是无障碍底线（所有语音可达操作必须有键盘/触控等价路径），也是产品底线（教室、地铁、家里有人的场景）。</li>
+      <li><strong>第一步不是改 UI，而是埋点。</strong>先把现有按钮全部改成 <code>dispatch(commandId)</code> 并统计点击频次，用数据决定哪些进「更多」、哪些交给语音。凭感觉删按钮是本末倒置。</li>
+    </ol>
+    <div class="box warn">
+      <span class="label">必须先说明的前提</span>
+      <p>本次任务要求「以代码为准」盘点现有 demo 的页面结构与按钮分布。但<strong>当前环境里的 classmate 仓库没有任何前端代码</strong>：只有 <code>README.md</code>（内容为「学习辅助」）和 <code>LICENSE</code>，无 <code>package.json</code>、无 <code>src/</code>、无 <code>.vue</code> 文件。因此本文<strong>不会编造当前 UI 的按钮清单</strong>，而是给出：① 可复现的审计脚本与判据表；② 与具体页面解耦的改造模式；③ 一套能直接套到任意页面的命令注册表结构。拿到 demo 代码后按第 0 节执行即可产出真实清单。</p>
+    </div>
+  </section>
+
+  <!-- ==================== 0 事实核对 ==================== -->
+  <section id="facts">
+    <h2><span class="num">01</span>仓库事实核对：现在能确认什么、不能确认什么</h2>
+
+    <h3>能确认的</h3>
+    <div class="tw">
+      <table>
+        <caption>核查命令与结果（2026-12-21，本机 <code>/workspace/classmate-upt7wxr1</code>）</caption>
+        <thead><tr><th>检查项</th><th>命令</th><th>结果</th></tr></thead>
+        <tbody>
+          <tr><td>跟踪文件</td><td><code>git ls-files</code></td><td><code>LICENSE</code>、<code>README.md</code>（仅 2 个）</td></tr>
+          <tr><td>提交历史</td><td><code>git log --oneline --all</code></td><td>仅 <code>b969faf Initial commit</code>（grafted），无其他分支内容</td></tr>
+          <tr><td>前端工程文件</td><td><code>ls</code> / <code>find -name package.json</code></td><td>无 <code>package.json</code>、无 <code>vite.config.*</code>、无 <code>src/</code></td></tr>
+          <tr><td>Vue 单文件组件</td><td><code>find / -name "*.vue"</code></td><td>无匹配</td></tr>
+          <tr><td>README 内容</td><td><code>cat README.md</code></td><td><code># classmate</code> + <code>学习辅助</code>（25 字节）</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>不能确认的（因此本文不做断言）</h3>
+    <ul>
+      <li>现有页面有几个、分别是什么（学习首页 / 大纲 / 课程页 / 刷题 / 拍照 / 讲解）。</li>
+      <li>每个页面有多少按钮、按钮文案、哪些是高频。</li>
+      <li>状态管理是 Pinia 还是组件内 ref、路由表结构、是否已有全局布局外壳。</li>
+      <li>是否已有语音、OCR、Manim 相关依赖或后端接口。</li>
+    </ul>
+
+    <h3>拿到 demo 后的审计方法（10 分钟出真实清单）</h3>
+    <p>把 demo 分支或压缩包放进工作区后，按下面四步跑一遍，产出可直接填进判据表的数据。</p>
+<pre><code><span class="c"># 1. 找出所有可点击控件（原生按钮 / 组件库按钮 / 图标按钮）</span>
+rg -n --glob '!node_modules' -e '&lt;button' -e '&lt;el-button' -e '&lt;van-button' -e 'role="button"' -e 'IconButton' src/
+
+<span class="c"># 2. 找出所有事件处理与跳转，判断哪些是「动作」而非「导航」</span>
+rg -n --glob '!node_modules' -e '@click' -e 'router\.push' -e 'router\.replace' src/
+
+<span class="c"># 3. 找出视图切换与面板开关（语音要操作的核心对象）</span>
+rg -n --glob '!node_modules' -e 'v-if=".*(open|visible|show)' -e 'useRoute\(' -e 'defineStore\(' src/
+
+<span class="c"># 4. 出按钮密度底数：每个页面文件里的控件数</span>
+for f in $(rg -l --glob '!node_modules' '@click' src/); do printf "%-60s %s\n" "$f" "$(rg -c '@click' "$f")"; done | sort -k2 -nr</code></pre>
+
+    <h3>判据表模板（逐页填，决定按钮去留）</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th>页面</th><th>按钮文案</th><th>触发的动作</th><th>周点击占比</th><th>可撤销?</th><th>建议</th></tr></thead>
+        <tbody>
+          <tr><td>题目页</td><td>收藏</td><td>写入收藏列表</td><td>—</td><td>是</td><td>合并进长按动作单</td></tr>
+          <tr><td>题目页</td><td>换一题</td><td>拉取下一题</td><td>—</td><td>是</td><td>保留小按钮 + 语音「下一题」</td></tr>
+          <tr><td>讲解页</td><td>重新生成</td><td>调用讲解接口</td><td>—</td><td>否（覆盖内容）</td><td>收进「…」+ 二次确认</td></tr>
+          <tr><td>全局</td><td>返回</td><td>router.back()</td><td>—</td><td>是</td><td class="ok">必须保留</td></tr>
+          <tr><td>刷题</td><td>提交答案</td><td>判分 + 写记录</td><td>—</td><td>否</td><td class="ok">必须保留实体按钮</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">判定规则建议：周点击占比 &lt; 1% 且可撤销 → 进「更多」；&lt; 5% 但属于上下文动作 → 改为长按/滑动；破坏性动作 → 永远保留在可见位置并要求确认；安全类控件 → 不受压缩影响（见第 1.2 节）。</p>
+
+    <h3>假设性按钮清单（仅用于说明改造模式，必须按实际 demo 核对）</h3>
+    <p>下面按「学习 / 刷题 / 可视化」三个模块列出<strong>这类产品通常会出现</strong>的按钮，以及建议的处理方式。它的作用是让你拿到真实按钮时能快速对号入座，<strong>不代表当前 demo 一定有这些按钮</strong>。</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>模块</th><th>可能出现的高频按钮</th><th>建议</th><th>理由</th></tr></thead>
+        <tbody>
+          <tr><td>全局</td><td>返回、上一个/下一个</td><td class="ok">保留</td><td>安全类与高频导航，必须稳定可达</td></tr>
+          <tr><td>学习首页</td><td>继续学习、章节列表、今日任务</td><td>合并为「今日学习」一个主卡片</td><td>三者都指向「接下来做什么」，可收敛为一个动作</td></tr>
+          <tr><td>大纲</td><td>展开全部、收起全部、跳转某节、标记已学</td><td>展开/收起改为默认展开当前节；跳转交给语音；「标记已学」进长按</td><td>前两个是同一对象的反向操作，可合并；后两个是低频</td></tr>
+          <tr><td>课程页</td><td>上一节、下一节、朗读、字号、收藏、笔记</td><td>上/下一节保留小按钮；朗读改为语音 + 停止键；字号进「…」；笔记长按触发</td><td>连续翻页是高频但需要即时反馈，不能只靠语音</td></tr>
+          <tr><td>刷题</td><td>拍照、搜题、出题、换一题、提示、看答案、提交</td><td>拍照/出题/换一题/提示可语音；看答案与提交必须保留并确认</td><td>见第 1.1 节规则 A/C</td></tr>
+          <tr><td>拍照识题</td><td>重拍、裁剪、旋转、手电筒、相册</td><td class="ok">全部保留（触控）</td><td>精细视觉操作，语音无法替代</td></tr>
+          <tr><td>讲解</td><td>重新生成、换种讲法、展开步骤、收藏</td><td>重新生成/换讲法进「…」；展开步骤保留在步骤条上</td><td>「重新生成」会覆盖内容，属于破坏性动作</td></tr>
+          <tr><td>可视化</td><td>播放、暂停、重播、旋转、缩放</td><td>播放/暂停保留实体键；「画什么」「转一下」交给语音；缩放交给手势</td><td>即时开关不能等识别</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="assume">
+      <b>下方第 1–2 节的建议均与具体页面解耦</b>，用「学习模块 / 刷题模块 / 可视化」这类产品能力来描述，而不是断言「你现在有一个 X 按钮」。其中举例的按钮名仅用于说明改造模式，需按实际 demo 校对。
+    </div>
+  </section>
+
+  <!-- ==================== 1 主入口模型 ==================== -->
+  <section id="model">
+    <h2><span class="num">02</span>iPhone 式模型：一个主入口承担什么</h2>
+    <p>iPhone 的启发不在于「只有一个按钮」，而在于<strong>一个物理键被赋予了三层稳定的语义</strong>：单击回主屏（归位）、长按唤起 Siri（说话）、连按进多任务（切换上下文）；而所有危险或紧急的控制（音量、电源、静音拨片）始终是独立实体。屏幕上的图标可以无限增删，但这几个入口的位置与含义从不变化。</p>
+    <p>映射到 classmate，主入口应该是<strong>一个常驻的浮动入口</strong>（移动端右下拇指区、桌面端底部中央），承担三职：</p>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>手势</th><th>语义</th><th>页面行为</th><th>为什么是它</th></tr></thead>
+        <tbody>
+          <tr><td>短按</td><td>归位</td><td>回到「今日学习 / 当前章节大纲」稳定起点</td><td>用户迷路时永远有一个确定出口，不必知道自己在第几层</td></tr>
+          <tr><td>长按（≥300ms）</td><td>按住说话</td><td>出现波形 + 「正在听」，松手即识别</td><td>按住说话天然有起止边界，避免一直监听带来的隐私与误触发</td></tr>
+          <tr><td>说话中再按</td><td>中断</td><td>立即停止录音并丢弃本轮</td><td>「停止」必须在 200ms 内可达，不能等语音识别「停止」两个字</td></tr>
+          <tr><td>上滑</td><td>命令面板</td><td>打开可搜索的命令列表</td><td>想说但说不清、或者不方便出声时的等价路径</td></tr>
+          <tr><td>长按后斜滑到「键盘」</td><td>打字下达命令</td><td>同一套命令的文本输入</td><td>教室静音场景、口音重的用户、以及无障碍等价入口</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="box rec">
+      <span class="label">关键设计</span>
+      <p>主入口的<strong>视觉状态必须与「麦克风是否在工作」严格一致</strong>：静止 / 正在听（波形 + 红点）/ 正在思考（脉冲）/ 正在执行（环形进度）/ 出错（抖动 + 一句人话）。状态不明是语音功能被用户放弃的第一原因——用户不知道「现在说话有没有用」。</p>
+    </div>
+
+    <h3 id="division">语音与按钮的分工边界</h3>
+    <p>不要按「功能模块」划分，而应按<strong>交互属性</strong>划分。下面六条规则可以直接作为设计评审的检查项。</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>规则</th><th>条件</th><th>归属</th><th>classmate 例子</th></tr></thead>
+        <tbody>
+          <tr><td>A</td><td>目标离散 + 可撤销 + 不需要精度</td><td class="ok">语音优先</td><td>看大纲、跳到某节、出题、换一题、画函数图</td></tr>
+          <tr><td>B</td><td>连续输入 / 精细定位 / 需要边看边调</td><td>触控</td><td>裁剪拍照区域、拖坐标系上的点、拖动滑块看参数变化</td></tr>
+          <tr><td>C</td><td>不可逆或涉及提交 / 删除 / 覆盖</td><td class="no">实体按钮 + 二次确认</td><td>提交答案、删除笔记、重新生成讲解（覆盖已有内容）</td></tr>
+          <tr><td>D</td><td>即时开关，要求 &lt;200ms 反馈</td><td>按钮 / 手势</td><td>暂停朗读、静音、切换上一题/下一题</td></tr>
+          <tr><td>E</td><td>隐私或社交尴尬</td><td>默认静音 + 文字</td><td>朗读答案、念出姓名与分数、公开场合的语音回复</td></tr>
+          <tr><td>F</td><td>无障碍</td><td class="no">必须有键盘/触控等价路径</td><td>任何语音命令都要能通过命令面板、快捷键或按钮完成</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="split">
+      <div class="panel voice">
+        <h4>交给语音（说比点快）</h4>
+        <ul>
+          <li>跨层级跳转：「看第三章第二节」「回到刚才那道题」</li>
+          <li>内容生成：「出三道相似三角形的题」「讲得再细一点」</li>
+          <li>以自然语言表达条件：「找去年的深圳中考真题里关于二次函数的」</li>
+          <li>数学可视化：「画 y 等于 x 的平方」「把这个正方体转一下」</li>
+          <li>学习状态询问：「我今天学了什么」「我总在哪类题上错」</li>
+        </ul>
+      </div>
+      <div class="panel touch">
+        <h4>留给触控（点比说准）</h4>
+        <ul>
+          <li>拍照、取景、裁剪、旋转、重拍</li>
+          <li>手写作答、公式编辑器、坐标系拖点</li>
+          <li>列表浏览与对比（大纲里横向比较两节内容）</li>
+          <li>音量/语速的连续调节（滑杆优于「快一点」）</li>
+          <li>任何需要「看着结果反复微调」的排版与标注</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 id="safety">必须保留实体控件的安全清单</h3>
+    <p>这是「减少按钮」的<strong>红线</strong>：以下控件不参与精简，且必须有固定位置、固定含义、可见状态。</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>控件</th><th>为什么不能只靠语音</th><th>形态要求</th></tr></thead>
+        <tbody>
+          <tr><td>麦克风开关 + 录音指示</td><td>用户必须能随时确认「现在有没有在录」，并在任何时刻终止；这是信任与合规的前提</td><td>常驻可见；录音时红点 + 文案「正在听」；点击即断</td></tr>
+          <tr><td>停止 / 暂停</td><td>朗读、Manim 动画播放、录音都需要即时停止；TTS 播放时麦克风会自激，语音「停止」在噪音与回声下不可靠</td><td>播放态下固定位置的大热区；同时支持空格键</td></tr>
+          <tr><td>返回 / 退出全屏</td><td>用户迷路时的逃生舱；必须与浏览器/系统返回手势行为一致</td><td>左上角固定；支持 ESC 与系统返回</td></tr>
+          <tr><td>提交 / 确认</td><td>破坏性、影响学习记录，口误代价高</td><td>显式点击；语音只能「询问」不能「代为提交」</td></tr>
+          <tr><td>撤销（最近一步）</td><td>语音误识别后的唯一补救；没有撤销的语音操作是不可接受的</td><td>执行后 5–8 秒内常驻可见；附一句「刚才做了什么」</td></tr>
+          <tr><td>静音 / 扬声器切换</td><td>教室、公交、家里有人的场景；语音回复外放会立刻造成社交压力</td><td>与音量同组；默认「语音回复转文字」</td></tr>
+          <tr><td>主入口本身</td><td>它是所有语音能力的启动器，消失即失能</td><td>不随滚动消失；不与其他控件重叠</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="box note">
+      <span class="label">一句话边界</span>
+      <p><strong>语音负责「去哪里、做什么」，按钮负责「停、退、确认、撤销」。</strong>前者是意图层，后者是控制层。控制层永远不能被语音独占。</p>
+    </div>
+  </section>
+
+  <!-- ==================== 2 五层策略 ==================== -->
+  <section id="layers">
+    <h2><span class="num">03</span>按钮收敛的五层策略</h2>
+    <p>按「侵入性从低到高」排序。前两层不改功能，只改呈现；后三层逐步引入新入口。<strong>建议严格按顺序推进</strong>，因为后面的语音与面板都依赖前面建立的命令注册表。</p>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>层</th><th>策略</th><th>做法</th><th>classmate 可用的例子（模式示意）</th><th>风险</th></tr></thead>
+        <tbody>
+          <tr><td>L0</td><td>先量化</td><td>按钮全部走 dispatch + 埋点，统计点击分布</td><td>看哪 20% 的按钮承担 80% 的点击</td><td>需要 1 周数据，不能立刻见效</td></tr>
+          <tr><td>L1</td><td>合并</td><td>同一对象的多个动作合成一个入口</td><td>题目卡片上的「收藏 / 错题 / 标记不懂 / 记笔记」→ 长按卡片弹出一个动作单</td><td>发现性下降，需要首次引导</td></tr>
+          <tr><td>L2</td><td>隐藏（渐进披露）</td><td>低频项收进「更多」或「…」</td><td>「重新生成讲解 / 切换讲解风格 / 导出」</td><td>藏得太深等于删除，需保留搜索</td></tr>
+          <tr><td>L3</td><td>上下文操作</td><td>长按、滑动、悬浮时才出现</td><td>左滑题目→下一题；长按知识点→「搜这个知识点的题」；长按大纲节点→朗读该节</td><td>手势不可发现，必须配文字提示</td></tr>
+          <tr><td>L4</td><td>命令面板</td><td>一个搜索框承载全部命令</td><td>⌘/Ctrl+K 或主入口上滑：输入「大纲」「出题」「画图」</td><td>桌面习惯强，移动端需手势入口</td></tr>
+          <tr><td>L5</td><td>语音</td><td>自然语言 → 命中同一命令</td><td>「看大纲」→ <code>nav.outline.open</code></td><td>识别率、隐私、环境噪音</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>为什么先做面板再做大语音</h3>
+    <p>命令面板和语音<strong>共用一张命令表</strong>：面板验证「命令拆分是否合理、命名是否可理解」，语音只多做一步「把话映射到命令」。如果命令表本身没设计好，语音会放大问题——用户说了一句自然语言，系统却要在混乱的按钮语义里猜。</p>
+    <p>实践顺序建议：<strong>注册表 → 面板 → 语音</strong>。同时面板天然是语音失败时的降级出口，这不是两个功能，而是一个功能的两种输入方式。</p>
+
+    <div class="box rec">
+      <span class="label">可迁移的设计原则</span>
+      <p>Raycast 与 Linear 的做法值得直接借用：<strong>命令面板里同时支持三类输入</strong>——直接搜对象（「相似三角形」）、搜动作（「出题」）、用符号切换到特定域（<code>/</code> 命令、<code>@</code> 实体）。这三类正好对应 classmate 的「知识点 / 操作 / 题目」，一套输入框覆盖三种心智模型。</p>
+    </div>
+  </section>
+
+  <!-- ==================== 3 案例 ==================== -->
+  <section id="cases">
+    <h2><span class="num">04</span>案例库：它们如何减少按钮</h2>
+    <p>选取标准：① 公开可访问、可核实；② 对「减少可见控件」有明确做法；③ 与 classmate 的学习 / 刷题 / 数学可视化场景相关。<strong>所有链接均为 2026-12-21 实际抓取</strong>，页面文案引用自抓取内容；需要登录或付费才能看到的界面细节不做断言。</p>
+
+    <div class="case">
+      <div class="case-h"><span class="name">Raycast</span><span class="kind">命令面板 / AI 入口</span></div>
+      <dl>
+        <dt>解决什么</dt><dd>工具、扩展、脚本数量爆炸之后，「找到那个功能」的成本超过使用功能本身。</dd>
+        <dt>关键交互</dt><dd>一个全局热键唤出单一输入框，输入即搜索；同一输入框里 <code>/</code> 触发命令、<code>@</code> 指定实体、自然语言交给 AI。结果列表用上下键选择，回车执行。</dd>
+        <dt>信息结构</dt><dd>「一个输入框 + 分组结果列表 + 行内操作提示」，没有多级菜单。第二层信息（参数、预览）在选中项右侧或下一步出现。</dd>
+        <dt>视觉/技术</dt><dd>紧凑列表、行内快捷键标注、图标克制；桌面原生应用（键盘优先定位，官网自称 "Keyboard First"）。</dd>
+        <dt>值得借鉴</dt><dd>输入框就是导航；每个结果项 =「动作 + 对象」，并在旁边标出快捷键，起到教学作用；AI 与普通命令同处一个入口，不额外占按钮。</dd>
+        <dt>不适合</dt><dd>纯桌面键盘心智，触屏无键盘时不可用；classmate 的默认入口应是「主入口 + 语音」，面板作为等价路径而非主路径。</dd>
+      </dl>
+      <div class="src">来源：<a href="https://www.raycast.com/">raycast.com</a>（2026-12-21 抓取；页面文案 "Ask anything, @ tools, or / for commands…"、"Keyboard First"）</div>
+    </div>
+
+    <div class="case">
+      <div class="case-h"><span class="name">Linear</span><span class="kind">命令菜单 + 助记快捷键</span></div>
+      <dl>
+        <dt>解决什么</dt><dd>项目管理工具动作极多（改状态、指派人、改优先级、复制、批量操作），全部做成按钮会淹没界面。</dd>
+        <dt>关键交互</dt><dd><code>Cmd/Ctrl + K</code> 打开命令菜单，搜索命令或对象后执行；常用动作在菜单里标注单键助记（如状态、优先级、指派人），用户从面板里「学会」之后可以直接按单键。</dd>
+        <dt>信息结构</dt><dd>命令菜单 = 模糊搜索 + 分组结果；对象上的高频动作以单键触发，不再各占一个图标。</dd>
+        <dt>视觉/技术</dt><dd>Web 应用，键盘优先；操作即时生效并可用撤销恢复。</dd>
+        <dt>值得借鉴</dt><dd>「面板是新手的手册、老手的加速器」；<strong>先让用户在面板里发现动作，再让动作脱离面板</strong>，是一条成熟的渐进路径。</dd>
+        <dt>不适合</dt><dd>纯键盘隐喻对初中生门槛偏高；我们的第一入口是语音，快捷键作为第三通道存在。</dd>
+      </dl>
+      <div class="src">来源：<a href="https://linear.app/docs/editor">linear.app/docs/editor</a>（2026-12-21；官方文档提到用 Cmd/Ctrl + K 打开命令菜单）。助记键细节参见第三方快捷键整理，属二手资料，未在官方文档逐条核实。</div>
+    </div>
+
+    <div class="case">
+      <div class="case-h"><span class="name">Figma · Actions</span><span class="kind">工具条收为一个入口</span></div>
+      <dl>
+        <dt>解决什么</dt><dd>设计工具的工具栏图标持续膨胀，AI 能力上线后又要新增一排按钮。</dd>
+        <dt>关键交互</dt><dd>工具栏只放一个 Actions 图标（也可 <code>⌘K</code> / <code>Ctrl K</code>），面板内输入关键词过滤动作（文档举例：输入 "align" 得到所有对齐相关动作）；同一个面板里还并列 AI 工具、资源搜索、插件与小组件。</dd>
+        <dt>信息结构</dt><dd>面板分为四个区：AI 工具 / 常用效率动作 / 资源搜索 / 插件与小组件——<strong>AI 能力不单独占界面位置</strong>。</dd>
+        <dt>视觉/技术</dt><dd>搜索驱动 + 分区列表；动作名称即索引。</dd>
+        <dt>值得借鉴</dt><dd>把「一排工具」换成「一个入口 + 搜索」，是本项目最直接的参照；AI 能力（讲解、出题）可以放在同一面板的「AI」分区，而不是散在页面各处。</dd>
+        <dt>不适合</dt><dd>搜索的前提是用户知道动作叫什么；初中生通常不知道「出题」「知识点检索」的官方叫法 → 必须配<strong>口语别名表</strong>（「给我出道题」也要能命中）。</dd>
+      </dl>
+      <div class="src">来源：<a href="https://help.figma.com/hc/en-us/articles/23570416033943-Use-the-actions-menu-in-Figma-Design">help.figma.com · Use the actions menu in Figma Design</a>（2026-12-21 抓取）</div>
+    </div>
+
+    <div class="case">
+      <div class="case-h"><span class="name">Apple 语音控制（Voice Control）</span><span class="kind">语音操作整机的范式</span></div>
+      <dl>
+        <dt>解决什么</dt><dd>无法使用触控的用户需要完整操作设备；也让「说名字就点到」成为可能。</dd>
+        <dt>关键交互</dt><dd>用语音说出屏幕上可见的控件名称来点击；配合编号覆盖层可说编号定位；Apple 官网说明 Apple Intelligence 让语音控制可用自然语言描述（示例：「点开那个紫色文件夹」）；「Go to sleep」「Wake up」控制聆听状态。</dd>
+        <dt>信息结构</dt><dd>「动作 + 目标名」两段式；目标必须来自屏幕上真实存在的标签，因此覆盖层把每个可点元素命名/编号。</dd>
+        <dt>视觉/技术</dt><dd>设备端识别，首次需联网下载语言包，之后可离线使用（Apple 支持文档）。</dd>
+        <dt>值得借鉴</dt><dd>① <strong>语音要指向元素，元素就必须有稳定、可读的名字</strong>——这直接落在 WCAG 2.5.3 上；② 编号/标签覆盖层是「语音指向不确定」时的兜底界面；③ 聆听状态可显式开关（睡眠/唤醒），而不是一直听。</dd>
+        <dt>不适合</dt><dd>整机级能力，Web 应用无法覆盖系统 UI；我们只能在应用内做「元素命名 + 编号兜底」的缩小版。</dd>
+      </dl>
+      <div class="src">来源：<a href="https://support.apple.com/en-ug/111778">support.apple.com · Use Voice Control on your iPhone</a>、<a href="https://www.apple.com/accessibility/">apple.com/accessibility</a>（2026-12-21 抓取）</div>
+    </div>
+
+    <div class="case">
+      <div class="case-h"><span class="name">ChatGPT · Voice Mode</span><span class="kind">语音作为主通道</span></div>
+      <dl>
+        <dt>解决什么</dt><dd>聊天产品里打字仍是主要负担；语音可以让「提问」这件事的门槛降到零。</dd>
+        <dt>关键交互</dt><dd>移动端在界面右下角放一个语音图标进入语音对话，语音与文字对话共存于同一会话；官方 FAQ 明确提示「语音对话可能出错，重要信息请核对」。</dd>
+        <dt>信息结构</dt><dd>语音是输入通道，但<strong>会话记录（转写文本）保留下来可回看</strong>，用户能核对系统听到了什么。</dd>
+        <dt>视觉/技术</dt><dd>整屏语音态 + 明确的聆听/思考/说话状态；多模态模型驱动。</dd>
+        <dt>值得借鉴</dt><dd>① 语音入口可以极小（一个图标）；② <strong>转写文本必须可见可回看</strong>，这是用户建立信任的方式；③ 官方主动声明能力边界，降低误用。</dd>
+        <dt>不适合</dt><dd>开放式对话的成本与延迟；classmate 的动作是有限集合，应走「意图 → 命令」而非「自由对话 → 生成界面」。</dd>
+      </dl>
+      <div class="src">来源：<a href="https://help.openai.com/en/articles/8400625-voice-mode-faq">help.openai.com · Voice Mode FAQ</a>（2026-12-21 抓取）</div>
+    </div>
+
+    <div class="case">
+      <div class="case-h"><span class="name">Duolingo · 口语练习</span><span class="kind">语音作为可选通道</span></div>
+      <dl>
+        <dt>解决什么</dt><dd>口语练习需要麦克风，但用户经常处在不能出声的环境（教室、地铁、家人旁边）。</dd>
+        <dt>关键交互</dt><dd>题目上放一个麦克风按钮，说了答案后由语音识别给分；语音只是这一类题型的作答方式，<strong>整个界面结构不因语音而改变</strong>。</dd>
+        <dt>信息结构</dt><dd>题目 → 作答 → 反馈，语音替代的是「输入方式」而不是「页面导航」。</dd>
+        <dt>视觉/技术</dt><dd>麦克风按钮 + 录音/识别状态；识别结果用于打分。</dd>
+        <dt>值得借鉴</dt><dd>① 语音是可选通道，不是强制入口；② 必须提供「现在不方便说话」的跳过路径（帮助文档与社区资料多处提及该选项，官网原文未逐字核实，列为待核实）；③ 识别失败要能重录而不是卡住。</dd>
+        <dt>不适合</dt><dd>classmate 要做的是「用语音操作页面」，范围比「语音答题」大；但它的可选、可跳过原则必须继承。</dd>
+      </dl>
+      <div class="src">来源：<a href="https://blog.duolingo.com/covering-all-the-bases-duolingos-approach-to-speaking-skills/">blog.duolingo.com · Duolingo's approach to speaking skills</a>（2026-12-21 抓取；文中提到「tap the microphone and say your answer out loud」）。「不方便说话」跳过项为待核实信息。</div>
+    </div>
+
+    <div class="case">
+      <div class="case-h"><span class="name">Khanmigo</span><span class="kind">教育场景的对话式界面</span></div>
+      <dl>
+        <dt>解决什么</dt><dd>学生遇到困难时，要在「课程 / 练习 / 提示 / 家长报告」等一堆入口里找帮助。</dd>
+        <dt>关键交互</dt><dd>以对话为主线，按角色（学生 / 家长 / 教师）分流；官方强调它「引导学生批判性思考、不直接给答案」。</dd>
+        <dt>信息结构</dt><dd>一个对话框承载「我现在不会 → 给我一点提示 → 我懂了」的完整过程，减少功能入口。</dd>
+        <dt>视觉/技术</dt><dd>对话 + 引导式提问，接入课程体系。</dd>
+        <dt>值得借鉴</dt><dd>学习场景对「对话即界面」的接受度已被验证；对话要以「下一步做什么」收敛，而不是无限闲聊。</dd>
+        <dt>不适合</dt><dd>它仍是聊天产品，对话不改变页面结构；classmate 的关键差异是<strong>对话必须能驱动页面状态变化</strong>（打开大纲、切到讲解、渲染图像）。</dd>
+      </dl>
+      <div class="src">来源：<a href="https://www.khanmigo.ai/">khanmigo.ai</a>（2026-12-21 抓取）</div>
+    </div>
+
+    <div class="case">
+      <div class="case-h"><span class="name">Photomath</span><span class="kind">单一主 CTA + 分层展开</span></div>
+      <dl>
+        <dt>解决什么</dt><dd>数学题输入成本极高（公式编辑器难用），而结果又需要分步解释。</dd>
+        <dt>关键交互</dt><dd>Scan（拍照，官方称连应用题也能扫）→ Solve（给出该题解法，可能有多种方法）→ Learn（逐步展开每一步）。</dd>
+        <dt>信息结构</dt><dd>一个主入口（相机）；结果页用「步骤」组织信息，默认只展示概要，逐步展开。</dd>
+        <dt>视觉/技术</dt><dd>相机为主界面，OCR + 结构化步骤输出。</dd>
+        <dt>值得借鉴</dt><dd>① 单一主 CTA 足以支撑核心流程，其余功能退到二级；② 「步骤折叠」就是渐进披露在教学内容上的形态，可直接用于 classmate 的讲解页。</dd>
+        <dt>不适合</dt><dd>订阅墙与「直接给答案」的产品取向，与「引导思考、不直接给答案」的教学目标冲突；拍照后的裁剪/重拍仍需精细触控。</dd>
+      </dl>
+      <div class="src">来源：<a href="https://photomath.com/">photomath.com</a>（2026-12-21 抓取）</div>
+    </div>
+
+    <div class="case">
+      <div class="case-h"><span class="name">Desmos 图形计算器</span><span class="kind">零按钮的数学可视化</span></div>
+      <dl>
+        <dt>解决什么</dt><dd>传统绘图工具用一整套工具栏设置坐标轴、范围、函数，学习成本远高于「我想看这条曲线」。</dd>
+        <dt>关键交互</dt><dd>在表达式列表里输入公式即出图；把参数写成变量后可生成滑杆，拖动即实时变化；图上的元素可直接拖动。</dd>
+        <dt>信息结构</dt><dd>左「表达式列表」+ 右「画布」，没有多级工具栏；所有操作围绕「表达式」这一个对象。</dd>
+        <dt>视觉/技术</dt><dd>极简色块与数学排版；输入即渲染。</dd>
+        <dt>值得借鉴</dt><dd>① <strong>「说一句话 → 变成表达式 → 出图」是语音与 Manim / 绘图管线之间最干净的接口</strong>；② 连续调节（滑杆）交给触控、离散指令（画什么）交给语音，正好印证第 1.1 节的分工规则。</dd>
+        <dt>不适合</dt><dd>表达式语法严格，语音转写必须做归一化（「x 的平方」→ <code>x^2</code>、「二分之一 x」→ <code>x/2</code>），否则大量失败。</dd>
+      </dl>
+      <div class="src">来源：<a href="https://www.desmos.com/calculator">desmos.com/calculator</a>（2026-12-21 抓取；界面为表达式列表 + 键盘区）。滑杆用法见 <a href="https://help.desmos.com/hc/en-us/articles/4406906208397-Sliders">Desmos 帮助中心</a>（同次抓取，页面示例提到「create a slider b from 0 to 2π」）。</div>
+    </div>
+
+    <div class="case">
+      <div class="case-h"><span class="name">GeoGebra</span><span class="kind">图形界面与命令输入并存</span></div>
+      <dl>
+        <dt>解决什么</dt><dd>几何 / 代数工具的功能组合爆炸，无法全部做成按钮。</dd>
+        <dt>关键交互</dt><dd>工具条 + 命令输入栏 + 代数区/绘图区双视图；同一个动作既可以点工具，也可以输入命令。</dd>
+        <dt>信息结构</dt><dd>官网把能力拆成「计算器套件 / 图形计算器 / 几何 / 3D / 科学计算」等多个应用入口，每个应用内以输入栏与工具并存的方式组织，而不是把所有功能堆进一个工具栏。</dd>
+        <dt>视觉/技术</dt><dd>Web/桌面，输入解析 + 几何内核。</dd>
+        <dt>值得借鉴</dt><dd>「命令 = 可输入的文本」这一通道，与语音转写天然兼容：语音识别出的文本可以直接落到命令输入框。</dd>
+        <dt>不适合</dt><dd>默认界面密度过高，不适合初中生；只借鉴「双通道」思路，不借鉴信息密度。</dd>
+      </dl>
+      <div class="src">来源：<a href="https://www.geogebra.org/calculator">geogebra.org/calculator</a>（2026-12-21 抓取）</div>
+    </div>
+
+    <div class="case">
+      <div class="case-h"><span class="name">NN/g · 渐进披露（Progressive Disclosure）</span><span class="kind">原则依据</span></div>
+      <dl>
+        <dt>解决什么</dt><dd>用户既要「功能强大」又要「界面简单」，这两个诉求天然冲突。</dd>
+        <dt>关键结论</dt><dd>初始只显示少量最重要的选项，其余在用户主动索取时展开；打印对话框是经典案例（先给份数与范围，高级选项进二级对话框）。</dd>
+        <dt>值得借鉴</dt><dd>为「把低频按钮收进更多」提供理论依据；同时提醒：被藏起来的入口必须仍然可被找到（所以要有搜索 / 命令面板）。</dd>
+        <dt>不适合</dt><dd>2006 年的文章，未涉及语音与 AI 入口；只能作为原则，不能照搬交互。</dd>
+      </dl>
+      <div class="src">来源：<a href="https://www.nngroup.com/articles/progressive-disclosure/">nngroup.com · Progressive Disclosure</a>（Jakob Nielsen，2006-12-03；2026-12-21 抓取）</div>
+    </div>
+
+    <div class="case">
+      <div class="case-h"><span class="name">WCAG 2.5.3 · Label in Name</span><span class="kind">无障碍硬约束</span></div>
+      <dl>
+        <dt>解决什么</dt><dd>语音操作用户会说出屏幕上看到的文字；如果控件的可访问名与可见文字不一致，语音就点不中。</dd>
+        <dt>关键要求</dt><dd>带文本标签的控件，其可访问名必须包含可见标签文本（Level A）。官方对该条款的一句话说明是：控件的可见标签是语音激活的触发词。</dd>
+        <dt>值得借鉴</dt><dd>这条直接决定「说按钮名就能点到」是否成立。<strong>classmate 的按钮文案、<code>aria-label</code>、命令标题、语音别名应全部同源</strong>，不要各写一套。</dd>
+        <dt>不适合</dt><dd>它不是交互模式，只是约束；但违反它的语音方案在真实用户手里会大面积失效。</dd>
+      </dl>
+      <div class="src">来源：<a href="https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html">w3.org · Understanding SC 2.5.3 Label in Name</a>（2026-12-21 抓取）</div>
+    </div>
+
+    <div class="box note">
+      <span class="label">补充：本地内容形态参考（非 UI 案例）</span>
+      <p>洋葱学园官网自述为 2013 年成立的智能学习公司，定位「AI 智能学伴」，公布数字资源 8192 部、习题累计学习 146 亿+次等数据（官网标注截至 2024 年 6 月），并在深圳设有研发中心。它可作为<strong>深圳本地初中数学内容组织方式</strong>的参考，但<strong>其 App 内具体交互本次未逐屏核实</strong>，因此不作为案例断言。若需要，建议由产品同学实际体验后补充。<br>
+      来源：<a href="https://www.yangcong345.com/">yangcong345.com</a>（2026-12-21 抓取）</p>
+    </div>
+
+    <h3>横向归纳：三个可复用的模式</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th>模式</th><th>代表</th><th>本质</th><th>classmate 的最小可行版本</th></tr></thead>
+        <tbody>
+          <tr><td>一个入口承载所有命令</td><td>Raycast / Linear / Figma</td><td>把「视觉可达」换成「可搜索」</td><td>主入口上滑 → 命令面板，搜索知识点与动作</td></tr>
+          <tr><td>语音 + 元素命名/编号</td><td>Apple Voice Control</td><td>语音要落到具体元素，元素必须先有名字</td><td>按钮文案、<code>aria-label</code>、命令标题三者同源；不确定时显示编号</td></tr>
+          <tr><td>单一主 CTA + 分层展开</td><td>Photomath / Desmos</td><td>高频动作放大，低频动作折叠</td><td>拍照识题一个主 CTA；讲解分步折叠；函数图用表达式驱动</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ==================== 4 语音链路 ==================== -->
+  <section id="voice">
+    <h2><span class="num">05</span>语音操作链路：技术方案与取舍</h2>
+
+    <h3>4.1 端到端链路</h3>
+    <div class="pipe">
+      <div class="step"><b>1 触发</b>按住主入口<span>用户手势，同时满足权限与自动播放策略</span></div>
+      <div class="step"><b>2 采集</b>麦克风 → 音频<span>Web Speech 由浏览器托管；云端方案用 16k PCM</span></div>
+      <div class="step"><b>3 识别</b>ASR → 文本<span>区分中间结果与最终结果</span></div>
+      <div class="step"><b>4 解析</b>文本 → 意图<span>精确 → 别名 → 拼音 → 模糊 →（可选）LLM</span></div>
+      <div class="step"><b>5 校验</b>权限/状态/参数<span>当前页面能否执行、槽位是否齐全</span></div>
+      <div class="step"><b>6 确认</b>高风险才确认<span>低置信度复述；破坏性动作要求点击</span></div>
+      <div class="step"><b>7 执行</b>调用命令<span>只通过 store action 改状态</span></div>
+      <div class="step"><b>8 反馈</b>说了什么 + 做了什么 + 撤销<span>全程 ≤1s 给出第一反应</span></div>
+    </div>
+
+    <div class="box warn">
+      <span class="label">最容易翻车的环节</span>
+      <p>不是识别，而是<strong>「松手之后没有任何反应」</strong>。用户会以为没听见，于是再说一遍，系统执行两次（换了两题、出了六道题）。必须：① 松手 300ms 内显示「听到了：看大纲」；② 同一命令 1.5 秒内去重；③ 执行前显示将要发生的动作（可用于取消）。</p>
+    </div>
+
+    <h3 id="asr">4.2 ASR 选型：Web Speech 与云端流式</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th>维度</th><th>浏览器 Web Speech API</th><th>云端流式 ASR（阿里云/腾讯云/讯飞/火山/Deepgram 等）</th><th>端侧模型（浏览器 <code>processLocally</code> 或 WASM 方案）</th></tr></thead>
+        <tbody>
+          <tr><td>接入成本</td><td class="ok">极低，无后端、无密钥</td><td>需要后端代理、签名、WebSocket、计费</td><td>高：模型体积、加载、移动端算力</td></tr>
+          <tr><td>中文准确率</td><td>中等，随浏览器厂商服务波动</td><td class="ok">较高，可选领域模型</td><td>中等，取决于模型大小</td></tr>
+          <tr><td>热词 / 自定义词表</td><td>仅新版 <code>SpeechRecognitionPhrase</code>（Chrome/Edge 142+、Firefox 160+，<strong>Safari 与移动端不支持</strong>）</td><td class="ok">原生支持热词、自训练词表</td><td>部分方案支持</td></tr>
+          <tr><td>中间结果</td><td>支持 <code>interimResults</code></td><td class="ok">支持，可做实时字幕</td><td>视方案而定</td></tr>
+          <tr><td>离线可用</td><td>需 <code>processLocally = true</code> 且已安装语言包</td><td class="no">不可</td><td class="ok">可</td></tr>
+          <tr><td>隐私</td><td class="no">默认可能把音频送到浏览器厂商的服务器（MDN 明确说明）</td><td class="no">音频出境/出端，需合同与合规评估</td><td class="ok">音频不出设备</td></tr>
+          <tr><td>平台覆盖</td><td>Chrome 桌面较稳；Edge 桌面在 caniuse 标注为不支持（注记称事件不触发）；Firefox 默认关闭；Safari 14.1+ 需前缀且依赖系统 Siri</td><td class="ok">所有有网浏览器，含微信内置浏览器（需验证）</td><td>受浏览器与设备性能限制</td></tr>
+          <tr><td>费用</td><td class="ok">免费</td><td>按音频时长/请求计费</td><td>一次性集成成本 + 包体积</td></tr>
+          <tr><td>适用阶段</td><td class="ok">P1 打通闭环、内部演示</td><td class="ok">P3 生产环境（要热词与稳定性）</td><td>隐私敏感/离线场景的兜底</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>浏览器侧的现实约束（均来自 MDN 与 caniuse 抓取）：</p>
+    <ul>
+      <li><code>SpeechRecognition</code> 在 MDN 被标注为 <strong>Limited availability</strong>，不属于 Baseline；caniuse 显示全局「部分支持」约 <strong>88.8%</strong>，但这个数字包含大量「有接口、行为不一致」的情况。</li>
+      <li>MDN 明确提示：<strong>某些浏览器默认使用服务端识别引擎，音频会发送到 Web 服务</strong>；因此默认方案不能宣称「音频不上传」。要离线/本地必须显式设置 <code>processLocally = true</code>。</li>
+      <li>端侧识别需要语言包：用 <code>SpeechRecognition.available({langs, processLocally, quality})</code> 检查，<code>install()</code> 安装；语言包缺失而强制本地识别会触发 <code>service-not-allowed</code> 错误。<code>quality</code> 可区分「短命令」与「听写」两种复杂度。</li>
+      <li>接口访问受 <code>Permissions-Policy: on-device-speech-recognition</code> 控制，默认 allowlist 为 <code>self</code>；嵌入跨域 iframe 时需显式放行。</li>
+      <li><code>getUserMedia</code> 需要<strong>安全上下文（HTTPS/localhost）</strong>与用户手势；权限被拒后不能反复弹窗骚扰。</li>
+    </ul>
+
+    <div class="box rec">
+      <span class="label">建议</span>
+      <p><strong>定义一个 <code>AsrProvider</code> 接口，三套实现按环境切换</strong>：<code>webSpeech</code>（P1 默认）、<code>cloudStream</code>（P3 生产，带热词）、<code>onDevice</code>（隐私/离线）。组件只依赖接口，不直接引用 <code>webkitSpeechRecognition</code>。这样换方案时只改一个文件，历史命令与意图层完全不动。</p>
+    </div>
+
+    <h3>4.3 权限、隐私与合规提示</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th>问题</th><th>做法</th></tr></thead>
+        <tbody>
+          <tr><td>第一次要麦克风</td><td>先说清楚「为什么需要 / 音频去哪里 / 怎么关」，再由用户手势触发 <code>getUserMedia</code> 或识别启动；禁止页面加载即请求</td></tr>
+          <tr><td>用户不知道有没有在录</td><td>录音期间常显红色指示 + 「正在听」文案 + 波形；主入口再次按下立即停止</td></tr>
+          <tr><td>权限被拒绝</td><td><code>navigator.permissions.query({name:'microphone'})</code> 判断状态；给出浏览器设置图文指引；<strong>不阻塞主流程</strong>，长按自动变为「打开命令面板」</td></tr>
+          <tr><td>音频留存</td><td>默认不保存原始音频；只保留转写文本，且可在设置里一键清除；服务端不做落盘</td></tr>
+          <tr><td>未成年人</td><td>不做声纹识别、不把语音用于模型训练、不做画像与广告；家长可整体关闭语音；隐私说明用学生能读懂的话写</td></tr>
+          <tr><td>公共场合</td><td>语音回复默认转文字（不自动朗读）；提供一键静音；朗读答案前先提示</td></tr>
+          <tr><td>合规</td><td>处理未成年人个人信息与音频属于敏感场景，具体条款与告知流程需法务/合规确认；本文不替代法律意见</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>4.4 触发方式：按住说话 vs 唤醒词</h3>
+    <div class="split">
+      <div class="panel voice">
+        <h4>按住说话（推荐做默认）</h4>
+        <ul>
+          <li>起止边界明确，天然不会「一直在听」</li>
+          <li>不需要常驻麦克风，隐私与功耗都可控</li>
+          <li>Web 端可靠：不依赖唤醒词模型，也不会被系统语音助手抢走</li>
+          <li>与「松手即执行」配合，交互节奏清晰</li>
+          <li>缺点：单手操作略慢，长句需要按住较久</li>
+        </ul>
+      </div>
+      <div class="panel touch">
+        <h4>唤醒词（后期可选）</h4>
+        <ul>
+          <li>适合「我正在做题，手上有笔」的场景</li>
+          <li>但需要常驻监听：功耗、隐私、误唤醒（家人说话、视频声音）</li>
+          <li>Web Speech 不提供唤醒词能力，需要引入关键词检测（如 sherpa-onnx 的 KWS，开源，需核对 LICENSE 与体积）</li>
+          <li>教室里多人说话时误触发概率高</li>
+          <li>建议：P3 之后再评估，且必须可关闭</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 id="intent">4.5 从识别结果到页面动作</h3>
+    <p>核心思路：<strong>不做「自由对话」，做「受控意图」</strong>。每一个用户说法最终必须落成注册表里一个 <code>commandId</code> + 参数，禁止直接操作 DOM。</p>
+    <h4>三级匹配（成本从低到高，命中即停）</h4>
+    <ol>
+      <li><strong>L0 精确/别名</strong>：文本归一化（去标点、去「帮我/我想/能不能」等口头词、全角转半角、数字转阿拉伯）后，命中 <code>utterances</code> 别名表。覆盖大多数真实说法，零延迟、可解释。</li>
+      <li><strong>L1 模糊 + 槽位</strong>：包含匹配 + 拼音同音容错（「看大刚」→「看大纲」）+ 槽位抽取（章节号、题数、知识点名、函数表达式）。中文没有空格，<strong>Fuse.js 这类按字符/词元模糊匹配的库在中文上效果有限</strong>，拼音层更实用。</li>
+      <li><strong>L2 LLM 兜底（可选）</strong>：把「当前页面可用的命令列表 + 精简 schema」交给模型，要求输出 <code>{commandId, args, confidence}</code>，并做 schema 校验与白名单过滤。<strong>模型只能选命令，不能发明命令</strong>。延迟与成本要接受；离线时直接跳过。</li>
+    </ol>
+
+    <div class="tw">
+      <table>
+        <caption>意图映射示例（命令 ID 为建议命名，需按实际路由与 store 调整）</caption>
+        <thead><tr><th>用户可能说法</th><th>归一化</th><th>commandId</th><th>参数</th><th>页面动作</th><th>反馈话术</th></tr></thead>
+        <tbody>
+          <tr><td>看大纲 / 打开目录 / 这章讲啥</td><td>看大纲</td><td><code>nav.outline.open</code></td><td>—</td><td>展开大纲并高亮当前节</td><td>「已打开第三章大纲」</td></tr>
+          <tr><td>第三章第二节 / 第三节第二小节</td><td>3-2</td><td><code>nav.section.goto</code></td><td><code>{chapter:3, section:2}</code></td><td>跳到该节课程页</td><td>「已跳到 3.2」</td></tr>
+          <tr><td>讲一下一元二次方程</td><td>一元二次方程</td><td><code>teach.kp.open</code></td><td><code>{kp}</code></td><td>打开该知识点讲解</td><td>「正在讲一元二次方程」</td></tr>
+          <tr><td>再讲一遍 / 慢一点</td><td>再讲一遍</td><td><code>teach.replay</code> / <code>speech.rate.down</code></td><td>—</td><td>重播或降速</td><td>「好，再讲一遍」</td></tr>
+          <tr><td>帮我搜相似三角形的题</td><td>相似三角形 题</td><td><code>quiz.search</code></td><td><code>{kp:'相似三角形'}</code></td><td>进入题库结果列表</td><td>「找到 12 道相关题」</td></tr>
+          <tr><td>出三道一元二次方程的题</td><td>出 3 道 一元二次方程</td><td><code>quiz.generate</code></td><td><code>{kp, count:3}</code></td><td>生成并进入练习</td><td>「出好了 3 道」</td></tr>
+          <tr><td>下一题 / 跳过这题</td><td>下一题</td><td><code>quiz.next</code></td><td>—</td><td>切换下一题</td><td>「第 4 题」+ 撤销</td></tr>
+          <tr><td>这题考什么</td><td>考什么</td><td><code>quiz.explain.point</code></td><td>—</td><td>展开考点标签</td><td>「考的是判别式」</td></tr>
+          <tr><td>我卡住了 / 给点提示</td><td>提示</td><td><code>quiz.hint</code></td><td><code>{level:1}</code></td><td>逐级给提示（不给答案）</td><td>「先想想判别式的符号」</td></tr>
+          <tr><td>看答案</td><td>看答案</td><td><code>quiz.answer.reveal</code></td><td>—</td><td class="no">需确认：先显示「确定要看答案？」</td><td>「确定要看答案吗」</td></tr>
+          <tr><td>拍照 / 拍这道题</td><td>拍照</td><td><code>quiz.capture</code></td><td>—</td><td>打开相机（需用户手势）</td><td>「把题目放进框里」</td></tr>
+          <tr><td>画 y 等于 x 的平方</td><td>y=x^2</td><td><code>viz.function.plot</code></td><td><code>{expr:'x^2'}</code></td><td>渲染函数图像（Manim 或前端绘图）</td><td>「正在画 y = x²」</td></tr>
+          <tr><td>把这个正方体转一下</td><td>正方体 旋转</td><td><code>viz.geometry.rotate</code></td><td><code>{solid:'cube', axis:'y'}</code></td><td>旋转 3D 视图</td><td>「已旋转视图」</td></tr>
+          <tr><td>标重点 / 记一下这题错在符号</td><td>记笔记 …</td><td><code>note.append</code></td><td><code>{text}</code></td><td>追加笔记</td><td>「已记下」+ 撤销</td></tr>
+          <tr><td>我今天学了什么</td><td>今天 学了什么</td><td><code>review.today</code></td><td>—</td><td>打开今日学习概览</td><td>「今天学了 2 节、做了 8 题」</td></tr>
+          <tr><td>别念了 / 停</td><td>停</td><td><code>system.stop</code></td><td>—</td><td class="ok">本地立即执行，不等 ASR</td><td>静音</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>4.6 模糊指令、口误与失败兜底</h3>
+    <p>把「听不懂」当成正常路径来设计，而不是异常。决策规则：</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>情况</th><th>判断</th><th>系统反应</th></tr></thead>
+        <tbody>
+          <tr><td>置信度高（精确/别名命中）</td><td>≥ 0.8</td><td>直接执行 + 反馈条（含撤销）</td></tr>
+          <tr><td>置信度中</td><td>0.5–0.8 或槽位有歧义</td><td>复述确认：「你是想打开<b>第三章</b>的大纲吗？」配「是 / 不是」两个大按钮，也可语音回「对」</td></tr>
+          <tr><td>置信度低</td><td>&lt; 0.5</td><td>给 2–3 张候选卡片（同一命令集，可点可选），不猜</td></tr>
+          <tr><td>完全没命中</td><td>无候选</td><td>打开命令面板并聚焦搜索框，把识别文本填进去；提示「没听懂，你可以点一个」</td></tr>
+          <tr><td>连续 2 次失败</td><td>同一会话</td><td><strong>自动停止语音引导</strong>，切到面板，避免「语音羞辱」</td></tr>
+          <tr><td>没检测到语音</td><td><code>no-speech</code></td><td>提示「没听到，再说一次」，2 秒后自动回到静止态</td></tr>
+          <tr><td>权限 / 服务不可用</td><td><code>not-allowed</code> / <code>service-not-allowed</code></td><td>切换备用 provider 或降级为面板；给一次性解释，不反复弹窗</td></tr>
+          <tr><td>口误 / 同音</td><td>拼音近似</td><td>「看大刚」→ 大纲；「第四张」→ 章/张 歧义 → 确认</td></tr>
+          <tr><td>说了但当前页面不可执行</td><td><code>when()</code> 为 false</td><td>说明原因并给替代：「现在在首页，要先去题目页才能出题，要现在去吗？」</td></tr>
+          <tr><td>破坏性命令</td><td>提交/删除/覆盖</td><td class="no">永不自动执行；只弹出确认，且确认按钮必须点击</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="box rec">
+      <span class="label">兜底的核心一句</span>
+      <p><strong>语音失败必须「落到一个可点的东西上」</strong>——候选卡片、命令面板、或者原按钮。任何一次「说了但什么都没发生、也没提示」都是 bug 级体验问题。</p>
+    </div>
+
+    <h3>4.7 反馈与撤销</h3>
+    <p>每次执行后给三件事，缺一不可：</p>
+    <ul>
+      <li><strong>我听到了什么</strong>：原文或归一化结果（让用户发现「哦它听成了别的」）。</li>
+      <li><strong>我做了什么</strong>：一句话 + 页面上的视觉定位（高亮、滚动到目标、短暂描边）。</li>
+      <li><strong>能撤销吗</strong>：5–8 秒内可见的「撤销」，并按命令类型决定是否真的可撤销（查看类不需要，改状态类必须有）。</li>
+    </ul>
+
+    <h3>4.8 移动端与无障碍</h3>
+    <div class="split">
+      <div class="panel">
+        <h4>移动端</h4>
+        <ul>
+          <li>主入口放在右下拇指区，热区 ≥ 48×48px，避开手势条</li>
+          <li>按住说话时用 <code>navigator.vibrate</code> 给触觉反馈（开始/结束各一次）</li>
+          <li>识别期间用 Wake Lock 防止熄屏中断（<code>navigator.wakeLock</code>）</li>
+          <li>iOS Safari：<code>continuous</code> 不稳定、切后台即断 → 坚持「按住说话」而非常听</li>
+          <li>耳机/蓝牙设备切换会导致音频路由变化，识别前确认输入设备</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h4>无障碍</h4>
+        <ul>
+          <li><strong>每个语音命令都必须有键盘/触控等价路径</strong>（WCAG 2.1.1）</li>
+          <li>按钮可见文案与可访问名一致（WCAG 2.5.3），否则「说名字」点不中</li>
+          <li>识别结果与执行结果通过 <code>aria-live="polite"</code> 播报</li>
+          <li>录音状态不能只用颜色表达：颜色 + 图标 + 文本三重编码</li>
+          <li>为口音重、方言（如粤语）用户提供云端多语种与文字输入兜底</li>
+          <li>支持「只用键盘/只用触控」的完整用户旅程，语音是增强而非前提</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>4.9 状态机</h3>
+<pre><code>idle ──(按下)──&gt; arming ──(≥300ms)──&gt; listening ──(松手)──&gt; transcribing
+  ↑                 │                    │                      │
+  │              (&lt;300ms 抬指)          (再按=取消)               ↓
+  └──── 短按归位 ←──┘                    └──────────────&gt; resolving
+                                                               │
+                        ┌──────────────────────────────────────┤
+                        ↓                    ↓                 ↓
+                   confirming           acting            fallback
+                        │                    │                 │
+                        └──────&gt; feedback &lt;──┘        (候选卡片/面板)
+                                   │
+                                   └──&gt; idle（5s 后收回撤销条）</code></pre>
+    <p class="small">任意状态都可由「主入口再按一次」或 ESC 打断；<code>acting</code> 阶段不允许重复触发同一命令（1.5s 去重窗口）。</p>
+  </section>
+
+  <!-- ==================== 5 落地 ==================== -->
+  <section id="code">
+    <h2><span class="num">06</span>落地到 Vue 3 + TS + Vite：命令注册与意图映射</h2>
+    <p>下面是为本项目<strong>新写的结构草案</strong>（不是从外部产品复制的代码）。目标是让「按钮、命令面板、语音、快捷键、无障碍」共用一份定义，改一处全部生效。</p>
+
+    <h3>5.1 目录结构</h3>
+<pre><code>src/
+├─ core/
+│  ├─ commands/
+│  │  ├─ types.ts            <span class="c">// CommandDef / CommandContext / CommandResult</span>
+│  │  ├─ registry.ts         <span class="c">// 注册、查找、dispatch、去重、撤销栈</span>
+│  │  ├─ commands.nav.ts     <span class="c">// 首页/大纲/章节/返回</span>
+│  │  ├─ commands.teach.ts   <span class="c">// 讲解、重播、语速</span>
+│  │  ├─ commands.quiz.ts    <span class="c">// 搜题、出题、下一题、提示、提交</span>
+│  │  ├─ commands.viz.ts     <span class="c">// 函数绘图、几何旋转（对接 Manim/绘图）</span>
+│  │  └─ commands.system.ts  <span class="c">// 停止、取消、静音、帮助</span>
+│  └─ intent/
+│     ├─ normalize.ts        <span class="c">// 去口语词、全半角、数字归一</span>
+│     ├─ matcher.ts          <span class="c">// 精确 → 包含 → 拼音 → 模糊</span>
+│     ├─ slots.ts            <span class="c">// 章节/题数/知识点/表达式槽位</span>
+│     └─ llmFallback.ts      <span class="c">// 可选：受控白名单兜底</span>
+├─ core/voice/
+│  ├─ asrProvider.ts         <span class="c">// 接口 + webSpeech/cloud/onDevice 三实现</span>
+│  └─ useVoiceSession.ts     <span class="c">// 状态机 + 按住说话 + 去重</span>
+├─ components/
+│  ├─ HomeOrb.vue            <span class="c">// 主入口：短按归位 / 长按说话 / 上滑面板</span>
+│  ├─ CommandPalette.vue     <span class="c">// 读同一注册表</span>
+│  ├─ VoiceFeedback.vue      <span class="c">// 听到了什么 + 做了什么 + 撤销</span>
+│  └─ ConfirmSheet.vue       <span class="c">// 破坏性动作的唯一确认入口</span>
+└─ stores/
+   ├─ ui.ts                  <span class="c">// view / outlineOpen / currentKp / paletteOpen</span>
+   └─ quiz.ts                <span class="c">// 当前题、作答、提示级别</span></code></pre>
+
+    <h3>5.2 命令类型：一个定义，五处复用</h3>
+<pre><code><span class="c">// src/core/commands/types.ts</span>
+<span class="k">export type</span> CommandGroup = 'nav' | 'teach' | 'quiz' | 'viz' | 'system'
+<span class="k">export type</span> Surface = 'primary' | 'palette' | 'voice' | 'shortcut'
+
+<span class="k">export interface</span> UiState {
+  view: 'home' | 'outline' | 'lesson' | 'quiz' | 'viz'
+  outlineOpen: boolean
+  currentKp: string | null
+  paletteOpen: boolean
+}
+<span class="k">export interface</span> QuizState {
+  currentIndex: number
+  hintLevel: number
+  submitted: boolean
+}
+<span class="k">export interface</span> CommandContext {
+  router: Router
+  ui: UiState
+  quiz: QuizState
+  speech: SpeechService
+}
+
+<span class="k">export interface</span> CommandResult {
+  ok: boolean
+  say?: string      <span class="c">// 语音与文字共用的一句反馈</span>
+  toast?: string
+  focus?: string    <span class="c">// 需要高亮的元素选择器，用于视觉定位</span>
+}
+
+<span class="k">export interface</span> CommandDef {
+  id: string                  <span class="c">// 'nav.outline.open'</span>
+  title: string               <span class="c">// '看大纲'：按钮文案 / 面板标题 / 反馈用词，三者同源</span>
+  group: CommandGroup
+  utterances: string[]        <span class="c">// 语音别名，覆盖口语说法</span>
+  surfaces: Surface[]         <span class="c">// 出现在哪些入口</span>
+  when?: (ctx: CommandContext) =&gt; boolean      <span class="c">// 当前页面是否可执行</span>
+  confirm?: boolean           <span class="c">// true：必须点击确认，语音不得代执行</span>
+  run: (args: Record&lt;string, unknown&gt;, ctx: CommandContext) =&gt; Promise&lt;CommandResult&gt;
+  undo?: (args: Record&lt;string, unknown&gt;, ctx: CommandContext) =&gt; Promise&lt;void&gt;
+}</code></pre>
+
+    <h3>5.3 注册表与统一 dispatch</h3>
+<pre><code><span class="c">// src/core/commands/registry.ts</span>
+<span class="k">const</span> registry = <span class="k">new</span> Map&lt;string, CommandDef&gt;()
+<span class="k">const</span> undoStack: Array&lt;() =&gt; Promise&lt;void&gt;&gt; = []
+
+<span class="k">export function</span> defineCommand(def: CommandDef): CommandDef {
+  <span class="k">if</span> (registry.has(def.id)) <span class="k">throw new</span> Error(`重复的命令 ID: ${def.id}`)
+  registry.set(def.id, def)
+  <span class="k">return</span> def
+}
+<span class="k">export const</span> allCommands = () =&gt; [...registry.values()]
+<span class="k">export const</span> getCommand = (id: string) =&gt; registry.get(id)
+
+<span class="k">export type</span> Trigger = 'tap' | 'voice' | 'palette' | 'shortcut'
+<span class="k">let</span> lastId = ''
+<span class="k">let</span> lastAt = 0
+
+<span class="k">export async function</span> dispatch(
+  id: string,
+  args: Record&lt;string, unknown&gt;,
+  ctx: CommandContext,
+  trigger: Trigger = 'tap',
+): Promise&lt;CommandResult&gt; {
+  <span class="k">const</span> def = getCommand(id)
+  <span class="k">if</span> (!def) <span class="k">return</span> { ok: <span class="k">false</span>, toast: '未注册的命令' }
+
+  <span class="c">// 1. 状态守卫：当前页面做不到就解释原因，而不是静默失败</span>
+  <span class="k">if</span> (def.when &amp;&amp; !def.when(ctx)) {
+    <span class="k">return</span> { ok: <span class="k">false</span>, say: '现在这个页面还不能这样做', toast: '当前页面不支持' }
+  }
+  <span class="c">// 2. 去重：防止「以为没反应 → 重说一遍 → 执行两次」</span>
+  <span class="k">const</span> now = Date.now()
+  <span class="k">if</span> (id === lastId &amp;&amp; now - lastAt &lt; 1500) <span class="k">return</span> { ok: <span class="k">false</span>, toast: '刚刚已经执行过' }
+  lastId = id; lastAt = now
+
+  <span class="c">// 3. 破坏性动作：语音只询问，不代执行</span>
+  <span class="k">if</span> (def.confirm &amp;&amp; trigger === 'voice') {
+    <span class="k">return</span> { ok: <span class="k">false</span>, say: `确定要${def.title}吗？`, toast: '需要点击确认' }
+  }
+
+  <span class="k">const</span> res = <span class="k">await</span> def.run(args, ctx)
+  <span class="k">if</span> (res.ok &amp;&amp; def.undo) undoStack.push(() =&gt; def.undo!(args, ctx))
+  track('command', { id, trigger, ok: res.ok })   <span class="c">// 埋点：按钮/面板/语音共用</span>
+  <span class="k">return</span> res
+}
+
+<span class="k">export async function</span> undoLast() {
+  <span class="k">const</span> fn = undoStack.pop()
+  <span class="k">if</span> (fn) <span class="k">await</span> fn()
+}</code></pre>
+
+    <h3>5.4 命令实现示例</h3>
+<pre><code><span class="c">// src/core/commands/commands.nav.ts</span>
+<span class="k">export const</span> openOutline = defineCommand({
+  id: 'nav.outline.open',
+  title: '看大纲',
+  group: 'nav',
+  utterances: ['看大纲', '打开大纲', '目录', '看目录', '这章讲什么', '这章有哪些内容'],
+  surfaces: ['primary', 'palette', 'voice'],
+  run: <span class="k">async</span> (_args, ctx) =&gt; {
+    ctx.ui.outlineOpen = <span class="k">true</span>
+    <span class="k">if</span> (ctx.ui.view !== 'outline') <span class="k">await</span> ctx.router.push({ name: 'outline' })
+    <span class="k">return</span> { ok: <span class="k">true</span>, say: '已打开大纲', focus: '[data-outline]' }
+  },
+  undo: <span class="k">async</span> (_args, ctx) =&gt; { ctx.ui.outlineOpen = <span class="k">false</span> },
+})</code></pre>
+    <p class="small">注意两件事：<strong>命令只改 store / 路由，不碰 DOM</strong>；<code>title</code> 同时是按钮文案与语音反馈用词，避免出现「按钮写『目录』、反馈说『大纲』」的认知割裂（对应 WCAG 2.5.3）。</p>
+
+    <h3>5.5 意图匹配（中文要单独处理）</h3>
+<pre><code><span class="c">// src/core/intent/normalize.ts —— 中文口语清洗</span>
+<span class="k">const</span> LEADING = ['帮我', '请', '我想', '我要', '能不能', '可以', '麻烦', '那个']
+<span class="k">const</span> TRAILING = ['吧', '呢', '啊', '呀', '一下', '好吗']
+
+<span class="k">export function</span> normalize(raw: string): string {
+  <span class="k">let</span> t = raw.trim().toLowerCase()
+    .replace(/[\s，。！？、,.!?；;：:""''（）()]/g, '')
+    .replace(/[０-９]/g, c =&gt; String.fromCharCode(c.charCodeAt(0) - 65248))
+  <span class="k">for</span> (<span class="k">const</span> w <span class="k">of</span> LEADING) t = t.replace(<span class="k">new</span> RegExp('^' + w), '')
+  <span class="k">for</span> (<span class="k">const</span> w <span class="k">of</span> TRAILING) t = t.replace(<span class="k">new</span> RegExp(w + '$'), '')
+  <span class="k">return</span> t
+}
+
+<span class="c">// src/core/intent/matcher.ts —— 精确 → 包含 → 拼音，命中即停</span>
+<span class="k">export function</span> match(raw: string): Match[] {
+  <span class="k">const</span> text = normalize(raw)
+  <span class="k">const</span> out: Match[] = []
+  <span class="k">for</span> (<span class="k">const</span> def <span class="k">of</span> allCommands()) {
+    <span class="k">for</span> (<span class="k">const</span> u <span class="k">of</span> def.utterances) {
+      <span class="k">const</span> alias = normalize(u)
+      <span class="k">if</span> (text === alias) { out.push({ def, score: 1 }); <span class="k">continue</span> }
+      <span class="k">if</span> (text.includes(alias) || alias.includes(text)) { out.push({ def, score: .78 }); <span class="k">continue</span> }
+      <span class="c">// 同音容错：「看大刚」→「看大纲」</span>
+      <span class="k">const</span> a = pinyin(text, { toneType: 'none', type: 'array' }).join(' ')
+      <span class="k">const</span> b = pinyin(alias, { toneType: 'none', type: 'array' }).join(' ')
+      <span class="k">if</span> (a &amp;&amp; b &amp;&amp; levenshtein(a, b) &lt;= 2) out.push({ def, score: .6 })
+    }
+  }
+  <span class="k">return</span> out.sort((x, y) =&gt; y.score - x.score).slice(0, 3)
+}</code></pre>
+    <p class="small">为什么不用通用模糊搜索库直接搜中文：Fuse.js 这类库按字符/词元打分，中文没有空格，短句里改动一两个字就会显著拉低分数；而中文口语错误的主因是<strong>同音字</strong>，拼音层比对更有效。<code>pinyin-pro</code>（MIT）可以处理多音字与拼音数组。命令量在 40 条以内时，这套线性匹配完全够用，也不需要网络。</p>
+
+    <h3>5.6 语音会话（按住说话）</h3>
+<pre><code><span class="c">// src/core/voice/useVoiceSession.ts（要点节选）</span>
+<span class="k">export function</span> useVoiceSession(ctx: CommandContext) {
+  <span class="k">const</span> phase = ref&lt;'idle' | 'listening' | 'resolving' | 'acting'&gt;('idle')
+  <span class="k">const</span> heard = ref('')
+  <span class="k">const</span> provider = createAsrProvider()   <span class="c">// 运行时按环境选择实现</span>
+
+  <span class="k">async function</span> begin() {
+    <span class="k">if</span> (phase.value !== 'idle') <span class="k">return</span>
+    <span class="k">if</span> (!(<span class="k">await</span> provider.ensureReady())) { openPalette(); <span class="k">return</span> }  <span class="c">// 权限/不可用 → 直接降级</span>
+    phase.value = 'listening'
+    provider.start({ lang: 'zh-CN', interim: <span class="k">true</span> })
+  }
+
+  <span class="k">async function</span> end() {
+    phase.value = 'resolving'
+    <span class="k">const</span> text = <span class="k">await</span> provider.stop()
+    heard.value = text
+    <span class="k">const</span> candidates = match(text)
+    <span class="k">if</span> (!candidates.length) <span class="k">return</span> fallbackToPalette(text)
+
+    <span class="k">const</span> top = candidates[0]
+    <span class="k">if</span> (top.score &gt;= 0.8) {
+      phase.value = 'acting'
+      <span class="k">const</span> res = <span class="k">await</span> dispatch(top.def.id, top.args, ctx, 'voice')
+      <span class="k">return</span> showFeedback(text, res)     <span class="c">// 听到 + 做到 + 撤销</span>
+    }
+    <span class="k">if</span> (top.score &gt;= 0.5) <span class="k">return</span> confirmSheet(text, candidates)
+    <span class="k">return</span> candidateCards(text, candidates) <span class="c">// 低置信度只给选项，不猜</span>
+  }
+
+  <span class="k">return</span> { phase, heard, begin, end, cancel: () =&gt; provider.abort() }
+}</code></pre>
+
+    <h3>5.7 与现有组件 / 状态管理的衔接</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th>现状</th><th>改法</th><th>注意</th></tr></thead>
+        <tbody>
+          <tr><td>按钮里直接写逻辑或改本地 <code>ref</code></td><td>把逻辑上移到 Pinia store 的 action，命令调用 action</td><td>否则语音路径无法复用，且撤销难做</td></tr>
+          <tr><td><code>@click="doSomething()"</code></td><td><code>@click="dispatch('quiz.next', {}, ctx)"</code></td><td>视觉零变化，先建立「所有交互都是命令」的纪律</td></tr>
+          <tr><td>页面内 <code>v-if</code> 控制的面板</td><td>状态放进 <code>ui</code> store，命令只改 store</td><td>语音、面板、按钮都能打开同一个面板</td></tr>
+          <tr><td>路由跳转散落各处</td><td>收进 nav 类命令，由命令调用 <code>router.push</code></td><td>统一处理「当前页不可执行」的提示</td></tr>
+          <tr><td>没有埋点</td><td><code>dispatch</code> 内统一 <code>track('command', {id, trigger})</code></td><td>可直接对比按钮 / 面板 / 语音三条路径的使用率</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="box warn">
+      <span class="label">迁移纪律</span>
+      <p><strong>P0 阶段不要删任何按钮、不要改任何布局。</strong>只做「点击 → dispatch」的等价替换并埋点。这样即使方案后来调整，也不会留下半成品 UI，且能立刻拿到真实点击分布作为删减依据。</p>
+    </div>
+  </section>
+
+  <!-- ==================== 6 路线 ==================== -->
+  <section id="plan">
+    <h2><span class="num">07</span>分阶段改造顺序</h2>
+    <div class="tw">
+      <table>
+        <thead><tr><th>阶段</th><th>目标</th><th>具体工作</th><th>完成判据</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>P0</strong><br><span class="small">骨架与数据</span></td>
+            <td>不改界面，先让所有交互可被统一调度与度量</td>
+            <td>① 建 <code>CommandDef</code> 与 registry；② 现有每个按钮注册一个命令，<code>@click</code> 改为 <code>dispatch</code>；③ 加命令面板（⌘/Ctrl+K、移动端主入口上滑）；④ 埋点</td>
+            <td>功能零回归；每个可点控件都有 <code>commandId</code>；能导出按钮点击 Top/Bottom 表</td>
+          </tr>
+          <tr>
+            <td><strong>P1</strong><br><span class="small">语音最小闭环</span></td>
+            <td>用最小成本验证「说一句 → 页面变化」是否成立</td>
+            <td>① 主入口（短按归位/长按说话/上滑面板）；② Web Speech provider；③ 20 条核心命令 + 口语别名；④ 反馈条与撤销；⑤ 权限说明与拒绝降级；⑥ 落地安全控件清单</td>
+            <td>安静环境一次命中率 ≥ 80%；任何失败都能落到可点项；断网仍可完整操作；录音状态始终可见</td>
+          </tr>
+          <tr>
+            <td><strong>P2</strong><br><span class="small">意图与协同</span></td>
+            <td>让「不标准的说法」也能用，并补齐触控与无障碍</td>
+            <td>① 拼音容错、槽位解析、数学表达式归一；② 长按/滑动上下文操作；③ 移动端热区、震动、Wake Lock；④ 键盘全路径、<code>aria-live</code>、标签一致性审查</td>
+            <td>口误可恢复；语音放弃率下降；纯键盘可完成核心任务</td>
+          </tr>
+          <tr>
+            <td><strong>P3</strong><br><span class="small">生产化</span></td>
+            <td>稳定、合规、可度量</td>
+            <td>① 云端流式 ASR + 热词（章节名、知识点名、数学术语）；② 端侧/离线兜底；③ 隐私与家长开关、未成年人流程；④ A/B 对比</td>
+            <td>识别延迟 P95 达标；隐私说明与开关上线；A/B 显示完成时间或放弃率改善</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>建议先做的 20 条命令</h3>
+    <p>不多不少，覆盖「学习 + 刷题 + 可视化」三个模块的主干，也正好是语音最容易一次说清的一批：</p>
+    <p>
+      <span class="tag">nav.home</span><span class="tag">nav.outline.open</span><span class="tag">nav.section.goto</span><span class="tag">nav.back</span>
+      <span class="tag">teach.kp.open</span><span class="tag">teach.replay</span><span class="tag">speech.rate.up</span><span class="tag">speech.rate.down</span>
+      <span class="tag">quiz.search</span><span class="tag">quiz.generate</span><span class="tag">quiz.next</span><span class="tag">quiz.hint</span><span class="tag">quiz.explain.point</span><span class="tag">quiz.capture</span>
+      <span class="tag">viz.function.plot</span><span class="tag">viz.geometry.rotate</span><span class="tag">note.append</span><span class="tag">review.today</span><span class="tag">system.stop</span><span class="tag">system.help</span>
+    </p>
+
+    <h3>验收指标</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th>指标</th><th>定义</th><th>期望方向</th></tr></thead>
+        <tbody>
+          <tr><td>一次命中率</td><td>首次语音请求直接执行（无需确认/候选）的比例</td><td class="ok">↑ 核心体验指标</td></tr>
+          <tr><td>意图覆盖率</td><td>语音请求中能映射到注册表命令的比例</td><td class="ok">↑ 直接反映别名表质量</td></tr>
+          <tr><td>语音放弃率</td><td>开始说话但未产生有效命令的比例</td><td class="no">↓</td></tr>
+          <tr><td>降级率</td><td>语音失败后转面板/按钮的比例</td><td>中性，但应「有处可降」</td></tr>
+          <tr><td>每页可见控件数</td><td>首屏可点控件数量</td><td class="no">↓ 且不低于安全清单</td></tr>
+          <tr><td>撤销率</td><td>执行后 8 秒内点击撤销的比例</td><td>↑ 说明用户敢用</td></tr>
+          <tr><td>任务完成时间</td><td>「打开某节大纲」「出 3 题」等任务耗时</td><td class="no">↓（语音 vs 按钮分组对比）</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ==================== 7 风险 ==================== -->
+  <section id="risk">
+    <h2><span class="num">08</span>风险、许可证与版权提示</h2>
+    <div class="tw">
+      <table>
+        <thead><tr><th>类别</th><th>风险</th><th>应对</th></tr></thead>
+        <tbody>
+          <tr><td>版权</td><td>Raycast / Linear / Figma / ChatGPT / Duolingo / Photomath / Khanmigo 均为商业产品，界面、文案、图标、截图受版权与商标保护</td><td><strong>只借鉴交互模式与信息结构</strong>，不复制视觉资产、文案与代码；对外材料引用界面截图需评估授权</td></tr>
+          <tr><td>许可证</td><td>引入第三方库时的许可义务</td><td>Vue / VueUse / Pinia：MIT；Fuse.js：Apache-2.0；pinyin-pro：MIT；Manim Community：MIT；sherpa-onnx 等需<strong>逐个核对仓库 LICENSE</strong> 后再决定</td></tr>
+          <tr><td>项目自身</td><td>classmate 采用 Apache-2.0</td><td>分发时保留 <code>LICENSE</code> 与变更声明；引入 Apache-2.0 依赖（如 Fuse.js）时保留其声明</td></tr>
+          <tr><td>服务条款</td><td>云端 ASR 的音频处理、数据出境、商用条款</td><td>选型前读服务条款与数据处理协议；API Key 绝不下发到前端，统一走 BFF 代理</td></tr>
+          <tr><td>未成年人</td><td>语音属于敏感个人信息场景，涉及未成年人</td><td>默认不留存音频、不做声纹、不用于训练；提供家长关闭开关；具体合规流程需法务确认</td></tr>
+          <tr><td>技术</td><td>Web Speech 平台差异大（Edge 桌面事件异常、Firefox 默认关闭、Safari 依赖 Siri）</td><td>Provider 抽象 + 能力探测 + 强制降级；不要用「接口存在」判断「可用」</td></tr>
+          <tr><td>技术</td><td>LLM 兜底可能产生不存在的命令或错误参数</td><td>白名单 + schema 校验 + 只允许选命令不生成动作；失败即降级</td></tr>
+          <tr><td>产品</td><td>教室、图书馆、家人旁边不适合说话</td><td>语音是可选增强；默认语音回复转文字；随时可静音；面板与按钮始终可用</td></tr>
+          <tr><td>产品</td><td>「便捷地要答案」与「引导思考」冲突</td><td>把「看答案」设为需确认命令，把「给点提示」设为默认语音的响应，教学取向写进意图层</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ==================== 8 参考 ==================== -->
+  <section id="refs">
+    <h2><span class="num">09</span>参考清单（均可核实）</h2>
+    <p class="small">获取时间统一为 2026-12-21（本机抓取页面内容）。「类型」区分官方文档 / 产品页 / 标准 / 开源仓库，避免把营销页当技术依据。</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>#</th><th>资料</th><th>类型</th><th>链接</th><th>用于支撑</th><th>许可 / 条款</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>MDN · Web Speech API</td><td>标准文档</td><td><a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API">developer.mozilla.org/Web_Speech_API</a></td><td>识别/合成两部分；端侧识别与权限策略</td><td>MDN 内容 CC-BY-SA</td></tr>
+          <tr><td>2</td><td>MDN · SpeechRecognition</td><td>标准文档</td><td><a href="https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition">…/SpeechRecognition</a></td><td>Limited availability；默认服务端识别；<code>processLocally</code></td><td>CC-BY-SA</td></tr>
+          <tr><td>3</td><td>MDN · Using the Web Speech API</td><td>标准文档</td><td><a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API/Using_the_Web_Speech_API">…/Using_the_Web_Speech_API</a></td><td>语言包 <code>available()</code>/<code>install()</code>、<code>quality</code>、上下文偏置</td><td>CC-BY-SA</td></tr>
+          <tr><td>4</td><td>MDN · SpeechRecognitionPhrase</td><td>标准文档</td><td><a href="https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognitionPhrase">…/SpeechRecognitionPhrase</a></td><td>热词 <code>phrases</code> + <code>boost</code>；仅桌面 Chromium/Firefox 新版支持</td><td>CC-BY-SA</td></tr>
+          <tr><td>5</td><td>MDN · getUserMedia</td><td>标准文档</td><td><a href="https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia">…/MediaDevices/getUserMedia</a></td><td>需 HTTPS 安全上下文、权限提示</td><td>CC-BY-SA</td></tr>
+          <tr><td>6</td><td>caniuse · Speech Recognition API</td><td>兼容性数据</td><td><a href="https://caniuse.com/speech-recognition">caniuse.com/speech-recognition</a></td><td>各浏览器支持与坑（Edge 桌面、Firefox、Safari 需 Siri）</td><td>CC-BY-4.0</td></tr>
+          <tr><td>7</td><td>VueUse · useSpeechRecognition</td><td>开源文档</td><td><a href="https://vueuse.org/core/useSpeechRecognition/">vueuse.org/core/useSpeechRecognition</a></td><td>Vue 3 现成封装，减少样板代码</td><td>MIT</td></tr>
+          <tr><td>8</td><td>Raycast 官网</td><td>产品页</td><td><a href="https://www.raycast.com/">raycast.com</a></td><td>单一输入框 + 命令/实体/AI 三合一入口</td><td>商业产品，仅借鉴模式</td></tr>
+          <tr><td>9</td><td>Linear Docs · Editor</td><td>官方文档</td><td><a href="https://linear.app/docs/editor">linear.app/docs/editor</a></td><td>Cmd/Ctrl+K 命令菜单的存在与用法</td><td>商业产品文档</td></tr>
+          <tr><td>10</td><td>Figma Help · Actions menu</td><td>官方文档</td><td><a href="https://help.figma.com/hc/en-us/articles/23570416033943-Use-the-actions-menu-in-Figma-Design">help.figma.com/…/actions-menu</a></td><td>工具条收敛为一个入口 + 搜索；AI 与命令同面板</td><td>商业产品文档</td></tr>
+          <tr><td>11</td><td>Apple 支持 · Voice Control</td><td>官方文档</td><td><a href="https://support.apple.com/en-ug/111778">support.apple.com/111778</a></td><td>说名字点击、编号、语音睡眠/唤醒</td><td>Apple 版权，仅引用</td></tr>
+          <tr><td>12</td><td>Apple · Accessibility</td><td>产品页</td><td><a href="https://www.apple.com/accessibility/">apple.com/accessibility</a></td><td>Apple Intelligence 让语音控制接受自然语言描述</td><td>Apple 版权，仅引用</td></tr>
+          <tr><td>13</td><td>OpenAI Help · Voice Mode FAQ</td><td>官方文档</td><td><a href="https://help.openai.com/en/articles/8400625-voice-mode-faq">help.openai.com/…/voice-mode-faq</a></td><td>一个语音图标进入语音对话；能力与限制声明</td><td>商业服务条款</td></tr>
+          <tr><td>14</td><td>Duolingo Blog · Speaking skills</td><td>官方博客</td><td><a href="https://blog.duolingo.com/covering-all-the-bases-duolingos-approach-to-speaking-skills/">blog.duolingo.com/…speaking-skills</a></td><td>麦克风作答、语音作为可选通道</td><td>仅引用观点</td></tr>
+          <tr><td>15</td><td>Khanmigo</td><td>产品页</td><td><a href="https://www.khanmigo.ai/">khanmigo.ai</a></td><td>对话式引导、不直接给答案</td><td>商业产品，仅借鉴</td></tr>
+          <tr><td>16</td><td>Photomath</td><td>产品页</td><td><a href="https://photomath.com/">photomath.com</a></td><td>Scan → Solve → Learn；单一主 CTA + 分步展开</td><td>商业产品，仅借鉴</td></tr>
+          <tr><td>17</td><td>Desmos Graphing Calculator</td><td>产品页</td><td><a href="https://www.desmos.com/calculator">desmos.com/calculator</a></td><td>表达式驱动、零工具栏</td><td>商业产品，仅借鉴</td></tr>
+          <tr><td>18</td><td>GeoGebra Calculator</td><td>产品页</td><td><a href="https://www.geogebra.org/calculator">geogebra.org/calculator</a></td><td>命令输入与图形界面并存</td><td>商业产品，仅借鉴</td></tr>
+          <tr><td>19</td><td>NN/g · Progressive Disclosure</td><td>研究文章</td><td><a href="https://www.nngroup.com/articles/progressive-disclosure/">nngroup.com/articles/progressive-disclosure</a></td><td>渐进披露原则（2006-12-03）</td><td>仅引用观点</td></tr>
+          <tr><td>20</td><td>W3C · Understanding SC 2.5.3</td><td>标准</td><td><a href="https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html">w3.org/WAI/WCAG22/…label-in-name</a></td><td>可见标签即语音触发词</td><td>W3C 文档许可</td></tr>
+          <tr><td>21</td><td>Fuse.js</td><td>开源库</td><td><a href="https://www.fusejs.io/">fusejs.io</a></td><td>模糊搜索能力与体积（约 8.6 kB gzip）</td><td>Apache-2.0</td></tr>
+          <tr><td>22</td><td>pinyin-pro</td><td>开源库</td><td><a href="https://github.com/zh-lx/pinyin-pro">github.com/zh-lx/pinyin-pro</a></td><td>中文同音容错</td><td>MIT</td></tr>
+          <tr><td>23</td><td>Manim Community</td><td>开源项目</td><td><a href="https://www.manim.community/">manim.community</a></td><td>数学动画渲染（函数图像/立体几何）</td><td>MIT（Python 库，后端渲染）</td></tr>
+          <tr><td>24</td><td>sherpa-onnx</td><td>开源项目</td><td><a href="https://github.com/k2-fsa/sherpa-onnx">github.com/k2-fsa/sherpa-onnx</a></td><td>流式 ASR / 关键词检测 / VAD，含 JS 支持</td><td>需核对仓库 LICENSE</td></tr>
+          <tr><td>25</td><td>Deepgram · Live Streaming</td><td>商业文档</td><td><a href="https://developers.deepgram.com/docs/live-streaming-audio">developers.deepgram.com/…live-streaming-audio</a></td><td>云端流式识别接入形态参考</td><td>商业服务条款</td></tr>
+          <tr><td>26</td><td>洋葱学园</td><td>产品页</td><td><a href="https://www.yangcong345.com/">yangcong345.com</a></td><td>深圳本地初中数学内容形态参考（未核 UI）</td><td>仅引用公开数据</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">说明：第 9 条的「助记单键」细节来自第三方快捷键整理，未在 Linear 官方文档逐条核实；第 14 条「不方便说话可跳过」为社区资料提及，官网原文未逐字核实——这两处已在正文标注，使用时请按「待核实」处理。</p>
+  </section>
+
+  <!-- ==================== 9 待确认 ==================== -->
+  <section id="open">
+    <h2><span class="num">10</span>需要团队确认的问题</h2>
+    <ol>
+      <li><strong>demo 代码在哪里？</strong>本环境仓库只有 README 与 LICENSE。需要分支名或压缩包，才能产出真实的按钮清单与「哪些可删」的具体结论。在此之前，本文所有页面级建议都是<strong>模式级</strong>而非针对具体按钮。</li>
+      <li><strong>状态管理与路由现状</strong>：是否已用 Pinia？路由是 <code>vue-router</code> 还是单页 <code>v-if</code> 切换？这决定 P0 的改造量。</li>
+      <li><strong>目标运行环境</strong>：桌面浏览器为主、手机浏览器、还是微信内置浏览器 / 教室平板？这直接决定 ASR 选型（Web Speech 在微信内置浏览器基本不可用）。</li>
+      <li><strong>后端是否有 BFF</strong>：云端 ASR 需要代理与密钥管理；如果后端尚未就绪，P1 只能走 Web Speech。</li>
+      <li><strong>学生年龄段与家长告知流程</strong>：初中生属未成年人，语音处理的告知方式需要产品与法务一起定。</li>
+      <li><strong>「看答案」的产品底线</strong>：语音把「要答案」变得极其容易，需要明确默认响应是提示还是答案。</li>
+    </ol>
+    <div class="box rec">
+      <span class="label">下一步可直接做的事</span>
+      <p>把 demo 放进工作区 → 跑第 0 节四条脚本 → 用判据表填出真实按钮清单 → 按 P0 做「点击 → dispatch」等价替换并埋点。语音部分可以先用配套原型（<code>voice-first-prototype.html</code>）给团队演示手感，再决定是否进入 P1。</p>
+    </div>
+  </section>
+
+  <footer>
+    <p><strong>方法与限制</strong>：本文案例结论均基于 2026-12-21 对公开页面的实际抓取，链接可直接访问；未登录、需付费或需特定地区的界面细节未做断言，已在正文标注。仓库侧结论基于本机 <code>git</code> 与文件系统核查——classmate 当前仅含 <code>README.md</code> 与 <code>LICENSE</code>，因此没有对现有 UI 做任何描述性断言。</p>
+    <p>文中代码为面向本项目的原创结构草案，未从任何外部产品复制。外部产品的交互模式可借鉴，但其界面资产、文案与代码受各自版权保护，请勿直接取用。</p>
+  </footer>
+
+  </main>
+</div>
+</div>
+</body>
+</html>
