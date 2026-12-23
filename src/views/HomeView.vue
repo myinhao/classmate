@@ -51,7 +51,8 @@ const flows = [
           刷题支持拍照识题与知识点出题，讲解配合函数图像和 Manim 动画。
         </p>
         <div class="row">
-          <RouterLink to="/course" class="btn btn--primary btn--lg">从课程开始</RouterLink>
+          <RouterLink to="/workbench" class="btn btn--primary btn--lg">进入 AI 解题工作台</RouterLink>
+          <RouterLink to="/course" class="btn btn--lg">从课程开始</RouterLink>
           <RouterLink to="/practice/ocr" class="btn btn--lg">试一次拍照识题</RouterLink>
         </div>
         <p class="hero__note">当前为前端演示版本：所有数据为模拟数据，未接入后端、OCR 与题库服务。</p>

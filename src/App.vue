@@ -8,6 +8,12 @@ const route = useRoute()
 
 const navs = [
   { to: '/', label: '首页', match: (path: string) => path === '/' },
+  {
+    to: '/workbench',
+    label: 'AI 解题工作台',
+    cta: true,
+    match: (path: string) => path.startsWith('/workbench'),
+  },
   { to: '/course', label: '课程', match: (path: string) => path.startsWith('/course') || path.startsWith('/lesson') },
   { to: '/practice', label: '刷题', match: (path: string) => path.startsWith('/practice') || path.startsWith('/question') },
   { to: '/search', label: 'Agent 搜题', match: (path: string) => path.startsWith('/search') },
@@ -36,7 +42,7 @@ const activeLabel = computed(() => navs.find((nav) => nav.match(route.path))?.la
             :key="nav.to"
             :to="nav.to"
             class="nav__link"
-            :class="{ 'nav__link--active': activeLabel === nav.label }"
+            :class="{ 'nav__link--active': activeLabel === nav.label, 'nav__link--cta': nav.cta }"
           >
             {{ nav.label }}
           </RouterLink>
@@ -161,6 +167,23 @@ const activeLabel = computed(() => navs.find((nav) => nav.match(route.path))?.la
 .nav__link--active {
   background: var(--brand-soft);
   color: var(--brand-deep);
+}
+
+/* 工作台为演示主入口，用渐变胶囊突出显示 */
+.nav__link--cta {
+  background: linear-gradient(135deg, var(--accent), #ff6f3d);
+  color: #fff;
+  box-shadow: 0 8px 18px -12px rgba(255, 111, 61, 0.9);
+}
+
+.nav__link--cta:hover {
+  background: linear-gradient(135deg, #ff7a2f, #ff5a26);
+  color: #fff;
+}
+
+.nav__link--cta.nav__link--active {
+  background: linear-gradient(135deg, #ff6f3d, #e8501a);
+  color: #fff;
 }
 
 .header-side {

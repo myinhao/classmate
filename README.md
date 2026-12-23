@@ -24,7 +24,8 @@ npm run serve    # 预览构建产物：http://localhost:4173/
 | 框架 | Vue 3.5（`<script setup>` + TypeScript）+ Vite 6 |
 | 路由 | vue-router 4，hash 模式（静态部署无需服务端 fallback） |
 | 公式 | KaTeX（课程与题目中的 `$…$` 行内公式） |
-| 图表 | 手写 SVG：交互函数图像、几何示意图，无图表库 |
+| 图表 | 手写 SVG：交互函数图像、几何示意图、题目题图，无图表库 |
+| 三维 | Three.js（仅「AI 解题工作台」的立体几何模型，按需加载） |
 | 动画 | Manim CE 渲染的 mp4，配合封面图嵌入页面 |
 | 数据 | 全部 mock，集中在 `src/mock/`，经 `src/services/api.ts` 统一访问 |
 
@@ -41,6 +42,7 @@ npm run serve    # 预览构建产物：http://localhost:4173/
 | `/practice/ocr` | 拍照识题 | 上传 → OCR → 题目结构化 → 知识点匹配 → 入库 → 复习入口 |
 | `/search` | Agent 搜题 | 选知识点 → 检索轨迹回放 → 搜到的题 + 生成的变式题 |
 | `/question/:id` | 分步讲解 | 逐步展开解题步骤，最后显示答案与复习入口 |
+| `/workbench` | AI 解题工作台 | 左侧 Agent 展示区（题解 + 解题模型，2D/3D），右侧 Agent 对话，中间分界线可拖动 |
 | `/review` | 复习 | 错题与间隔重复队列（1 天 → 3 天 → 7 天） |
 | `/about` | demo 说明 | 技术栈、路由、mock 位置、接后端替换点、Manim 说明 |
 
@@ -65,6 +67,7 @@ src/
     lessons.ts               7 个精讲课程与 Manim 片段清单
     questions.ts             本地题库与分步讲解
     question-figures.ts      每道题的题图描述（QuestionFigure）
+    workbench.ts             解题工作台的预置题、解题模型描述与模拟 Agent 话术
     ocr.ts                   拍照识题任务、模拟识别结果与阶段定义
     agent.ts                 Agent 检索轨迹、来源与生成变式题
     review.ts                学生信息、错题与复习队列
@@ -77,9 +80,10 @@ src/
     FunctionPlot.vue         交互函数图像（参数滑块 + 坐标追踪）
     GeometryFigure.vue       几何示意图（勾股 / 相似 / 垂径 / 平行线 / 三视图）
     QuestionFigure.vue       题目题图渲染器（读取 figure 字段，纯前端 SVG）
+    SolidFigure.vue          三维解题模型渲染器（Three.js，读取 SolidModel 描述）
     ManimPlayer.vue          Manim 视频与生成说明
     QuestionCard.vue         题目卡片
-  views/                     9 个页面组件
+  views/                     10 个页面组件（含 WorkbenchView）
 public/
   mock/homework-paper.svg    演示用「作业照片」（矢量图）
   media/manim/*.mp4|jpg      Manim 渲染产物与封面
@@ -98,6 +102,7 @@ manim/
 - 拍照识题：`src/mock/ocr.ts`
 - Agent 搜题：`src/mock/agent.ts`
 - 错题复习：`src/mock/review.ts`
+- 解题工作台：`src/mock/workbench.ts`
 - 作业照片：`public/mock/homework-paper.svg`
 
 ## 接入后端时需要替换的部分
@@ -206,6 +211,79 @@ bash manim/render.sh
 
 建议在系统提示里固定 one-shot 示例（本文件的示例即可），并要求 `viewBox` 包住所有坐标、`stepHighlights` 长度与 `steps` 对齐。
 
+## AI 解题工作台（三维解题模型）
+
+入口：顶部导航的橙色胶囊「AI 解题工作台」、首页主按钮，或直接访问 `/#/workbench`。
+
+页面为左右分栏：左侧是 Agent 展示区（题干、解题模型、分步题解），右侧是 Agent 对话；
+中间分界线可左右拖动（左 ≥ 520px、右 ≥ 340px，键盘 ←/→ 也可调整）。当左侧面板窄于 760px 时，
+模型与题解自动改为上下排布（CSS 容器查询），整体可滚动。
+
+### 预置题与建模方式
+
+| 题目 | 题型 | 模型 |
+| --- | --- | --- |
+| 正方体 $ABCD-A_1B_1C_1D_1$ 棱长 2，求截面 $A_1BD$ 面积 | 立体几何 | 3D：12 条棱 + 8 个顶点 + 截面 `face` 高亮 |
+| 三棱锥 $P-ABC$ 中 $PA\perp$ 底面，求体积 | 立体几何 | 3D：底面与高线分开描述，便于按步高亮 |
+| 等腰 $\triangle ABC$（$AB=AC=5$，$BC=6$）求高 | 平面几何 | 2D：复用题图 `QuestionFigure` |
+| 二次函数 $y=x^2-4x+3$ 的顶点与最值 | 函数 | 2D：坐标系 + 抛物线 + 对称轴辅助线 |
+
+对话里可以直接输入题干：`matchWorkbenchQuestion` 按关键词打分匹配到最接近的预置模板
+（演示行为，页面会标注「题解与模型来自该模板」）。切换题目后左侧模型重建立即生效，
+点题解任一步骤会联动模型高亮；3D 模型支持拖拽旋转、滚轮缩放、双击复位、自动旋转与视角重置。
+
+### 三维模型描述格式
+
+定义在 `src/services/types.ts` 的 `SolidModel`，由 `SolidFigure.vue` 解析渲染；
+坐标系为右手系、**y 轴向上**，单位自定（同一份描述内一致即可），每个元素必须带唯一 `id`。
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `vertices` | `{id, at:[x,y,z], label?, labelOffset?, color?, size?}[]` | 顶点；`label` 为字母标注（如 `A₁`），`labelOffset` 为世界坐标偏移，缺省沿远离模型中心方向外移 |
+| `edges` | `{id, from, to, dashed?, color?, label?, labelAt?}[]` | 棱 / 线段 / 辅助线，`from`~`to` 填顶点 id；`dashed:true` 画虚线（被遮挡的棱、辅助线）；`labelAt` 为 0~1 的线上位置 |
+| `faces` | `{id, vertices:[...ids], color?, opacity?, label?, labelOffset?, dashed?}[]` | 面 / 截面，顶点按顺序围成多边形（内部自动三角化）；`opacity` 缺省 0.16 |
+| `camera` | `{position:[x,y,z], target?, fov?}` | 相机预设，缺省自动取 42°~45° 斜视角 |
+| `axes` / `grid` | `boolean` | 是否显示坐标轴 / y=0 平面网格 |
+| `stepHighlights` | `string[][]` | 与 `steps` 下标对齐，列出该步要高亮的元素 id（顶点、棱、面均可） |
+| `caption` / `legend` | `string` / `{text,color}[]` | 图注与图例 |
+
+最小示例（一个立方体 + 截面）：
+
+```json
+{
+  "camera": { "position": [4.2, 3.5, 5.0], "target": [1, 1, 1], "fov": 42 },
+  "vertices": [
+    { "id": "A", "at": [0, 0, 0], "label": "A" },
+    { "id": "B", "at": [2, 0, 0], "label": "B" },
+    { "id": "D", "at": [0, 0, 2], "label": "D" },
+    { "id": "A1", "at": [0, 2, 0], "label": "A₁" }
+  ],
+  "edges": [
+    { "id": "e-ab", "from": "A", "to": "B", "dashed": true },
+    { "id": "e-a1b", "from": "A1", "to": "B", "color": "#ff8a3d" }
+  ],
+  "faces": [{ "id": "f-section", "vertices": ["A1", "B", "D"], "color": "#ff8a3d", "opacity": 0.3 }],
+  "stepHighlights": [["A1", "B", "D", "e-a1b", "f-section"]]
+}
+```
+
+### 由 Agent 生成（后续接入方式）
+
+工作台消费的是一份 `WorkbenchQuestion`：`stem + steps + model`。渲染保持纯前端，Agent 只产出数据：
+
+1. **识别题型**：函数 → `model.kind='2d'` + 坐标系/抛物线元素；平面几何 → `kind='2d'` 的 `QuestionFigure`；立体几何 → `kind='3d'` 的 `SolidModel`。
+2. **出题解**：与已有 `steps` 结构一致（`title` / `body` / `tex`），每一步尽量对应一个可高亮的模型元素。
+3. **建模型（3D）**：
+   - 先定坐标系与棱长（例如把顶点放在整数格点上，y 轴朝上）；
+   - 输出 `vertices`（带字母）、`edges`（被遮挡的棱 `dashed:true`，辅助线同样用虚线并换颜色）；
+   - 截面/面用 `faces` 描述，讲解到该步时通过 `stepHighlights` 高亮；
+   - 相机 `camera.position` 保证模型居中、不穿模，缺省也可省略。
+4. **校验**：`JSON.parse` → 校验每个元素的 `id` 唯一、`edges`/`faces` 引用的顶点存在 → 否则丢弃模型并退回 2D 题图或占位。
+5. **落库**：作为题目字段与题解一起下发，前端 `WorkbenchView` / `SolidFigure` 无需改动；也可在 BFF 缓存模型 JSON。
+
+与题图一致，建议在系统提示里固定 one-shot 示例，并约束「顶点 id ≤ 8 个字符、坐标在 ±10 以内、
+`stepHighlights` 长度与 `steps` 对齐」。
+
 ## 已知限制
 
 - OCR 结果为固定 mock：上传任意图片都返回同一份识别结果。
@@ -214,6 +292,10 @@ bash manim/render.sh
 - 精讲课程覆盖 7 个知识点，其余知识点只在目录中出现。
 - 题图覆盖本地题库的 13 道题（1 道纯比例题不绘图），OCR 识别与 Agent 生成题暂未带 `figure`，讲题页显示「本题无需绘图」。
 - 题图坐标是示意图，不保证与题干数值严格等比例（如平行线角度按示意绘制）。
+- 解题工作台为纯前端 mock：对话回复是模板话术，自由输入的题干只按关键词匹配到预置模板，不做真实推理。
+- 立体几何模型由手写 JSON 描述，不含自动几何求解；`SolidFigure` 支持顶点/棱/面/相机预设与分步高亮，
+  暂不支持曲面、光影材质与剖切面动画。
+- 三维模型只用于工作台；其他页面的题图仍是 SVG，未替换。
 - 交互函数图的表达式求值仅用于演示（见上「安全」）。
 
 ## 许可

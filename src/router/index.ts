@@ -9,6 +9,7 @@ import { createRouter, createWebHashHistory } from 'vue-router'
  *   /practice/ocr         拍照上传 → OCR 识别 → 知识点匹配 → 入库
  *   /search               Agent 联网搜题 / 按知识点出题
  *   /question/:id         题目分步讲解
+ *   /workbench            AI 解题工作台：左侧题解 + 解题模型（2D/3D），右侧 Agent 对话
  *   /review               错题与复习（间隔重复）
  *   /about                demo 说明：技术栈、mock 位置、Manim 生成、后端替换点
  */
@@ -23,6 +24,7 @@ const router = createRouter({
     { path: '/practice/ocr', name: 'ocr', component: () => import('@/views/OcrView.vue') },
     { path: '/search', name: 'search', component: () => import('@/views/SearchView.vue') },
     { path: '/question/:id', name: 'question', component: () => import('@/views/QuestionView.vue') },
+    { path: '/workbench', name: 'workbench', component: () => import('@/views/WorkbenchView.vue') },
     { path: '/review', name: 'review', component: () => import('@/views/ReviewView.vue') },
     { path: '/about', name: 'about', component: () => import('@/views/AboutView.vue') },
     { path: '/:pathMatch(.*)*', redirect: '/' },

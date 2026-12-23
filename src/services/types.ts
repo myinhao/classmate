@@ -285,6 +285,119 @@ export interface QuestionFigure {
   legend?: { text: string; color: string }[]
 }
 
+/* ---------------- AI 解题工作台：三维模型（Three.js 声明式描述） ----------------
+ * 由 SolidFigure.vue 解析渲染。坐标系为右手系、y 轴向上（数学习惯），
+ * 所有几何量用同一套世界单位；相机预设也用世界坐标描述。
+ * 每个元素必须有 id，stepHighlights 通过 id 与题解步骤联动高亮。
+ */
+
+/** 三维坐标 [x, y, z] */
+export type SolidVec3 = [number, number, number]
+
+/** 顶点（可带字母标注，例如 A₁） */
+export interface SolidVertex {
+  id: string
+  at: SolidVec3
+  /** 顶点字母，缺省不显示 */
+  label?: string
+  /** 标注相对顶点的世界坐标偏移；缺省沿「远离模型中心」方向外移 */
+  labelOffset?: SolidVec3
+  color?: string
+  /** 顶点小球半径，缺省按模型尺度自动取值 */
+  size?: number
+}
+
+/** 棱 / 线段 / 辅助线 */
+export interface SolidEdge {
+  id: string
+  /** 起点顶点 id */
+  from: string
+  /** 终点顶点 id */
+  to: string
+  /** 辅助线用虚线 */
+  dashed?: boolean
+  color?: string
+  /** 线段标注（例如边长 2） */
+  label?: string
+  /** 标注位置：0~1 之间，缺省 0.5（中点） */
+  labelAt?: number
+}
+
+/** 面 / 截面（顶点按顺序围成多边形，内部自动三角化） */
+export interface SolidFace {
+  id: string
+  /** 按顺序排列的顶点 id */
+  vertices: string[]
+  color?: string
+  /** 填充不透明度，缺省 0.16 */
+  opacity?: number
+  label?: string
+  /** 面标注相对重心（面积中心）的世界坐标偏移 */
+  labelOffset?: SolidVec3
+  /** 面边框用虚线（截面常用） */
+  dashed?: boolean
+}
+
+/** 相机预设（世界坐标） */
+export interface SolidCamera {
+  position: SolidVec3
+  target?: SolidVec3
+  /** 透视相机视野角，缺省 45 */
+  fov?: number
+}
+
+/** 立体几何解题模型描述 */
+export interface SolidModel {
+  /** 相机预设；缺省自动取斜二测视角 */
+  camera?: SolidCamera
+  /** 显示 x/y/z 轴，缺省 false */
+  axes?: boolean
+  /** 显示 y=0 平面网格，缺省 false */
+  grid?: boolean
+  vertices: SolidVertex[]
+  edges?: SolidEdge[]
+  faces?: SolidFace[]
+  caption?: string
+  legend?: { text: string; color: string }[]
+  /** 与题解步骤下标对齐：该步需要高亮的元素 id */
+  stepHighlights?: string[][]
+}
+
+/** 工作台解题模型：平面/函数复用题图描述，立体几何用三维描述 */
+export type WorkbenchModel =
+  | { kind: '2d'; spec: QuestionFigure; hint?: string }
+  | { kind: '3d'; spec: SolidModel; hint?: string }
+
+/** 工作台预置题目（mock） */
+export interface WorkbenchQuestion {
+  id: string
+  /** 题型，决定建模方式 */
+  category: '立体几何' | '平面几何' | '函数'
+  title: string
+  stem: string
+  answer: string
+  difficulty: 1 | 2 | 3
+  steps: ExplainStep[]
+  model: WorkbenchModel
+  /** 题干关键词，用于「直接输入题目」时的题型匹配 */
+  keywords: string[]
+  /** 模型能力说明，展示在模型区标题旁 */
+  capability: string
+}
+
+/** 工作台对话消息 */
+export interface WorkbenchMessage {
+  id: string
+  role: 'user' | 'agent'
+  /** 支持行内 $...$ 公式与 \n 换行 */
+  text: string
+  time: string
+  /** Agent 消息附带的标签 */
+  tags?: string[]
+  /** 演示提示（说明该回复来自预置模板） */
+  demo?: string
+}
+
 export interface ManimClip {
   id: string
   title: string
