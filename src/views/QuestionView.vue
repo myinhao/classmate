@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { api } from '@/services/api'
 import type { Question } from '@/services/types'
 import MathText from '@/components/MathText.vue'
+import QuestionFigure from '@/components/QuestionFigure.vue'
 import { useCatalog } from '@/composables/useCatalog'
 
 const route = useRoute()
@@ -39,6 +40,13 @@ const point = computed(() =>
 
 const steps = computed(() => question.value?.steps ?? [])
 const allShown = computed(() => visibleSteps.value >= steps.value.length)
+
+/** 当前高亮到第几步：与 figure.stepHighlights 的下标对应 */
+const activeStep = computed(() => visibleSteps.value - 1)
+const activeStepTitle = computed(() => {
+  const step = steps.value[activeStep.value]
+  return step ? step.title.replace(/^第 \d+ 步：/, '') : ''
+})
 
 function nextStep() {
   if (!allShown.value) visibleSteps.value += 1
@@ -105,6 +113,17 @@ const difficultyText = computed(() => (question.value ? ['', '基础', '中档',
             </div>
           </section>
 
+          <section v-if="question.figure" class="card stack figure-card">
+            <div class="figure-card__head">
+              <h2 class="figure-card__title">题图</h2>
+              <span class="tiny muted">依题目 figure 字段渲染 · 随讲解联动</span>
+            </div>
+            <QuestionFigure :spec="question.figure" :active-step="activeStep" :active-title="activeStepTitle" />
+          </section>
+          <section v-else class="card card--soft">
+            <p class="tiny muted">本题无需绘图：讲解以文字推理与公式变形为主。</p>
+          </section>
+
           <section v-for="(step, index) in steps.slice(0, visibleSteps)" :key="step.title" class="card step">
             <p class="step__kicker">第 {{ index + 1 }} 步</p>
             <h2 class="step__title">{{ step.title.replace(/^第 \d+ 步：/, '') }}</h2>
@@ -164,7 +183,9 @@ const difficultyText = computed(() => (question.value ? ['', '基础', '中档',
             <p class="tiny muted">讲解结构说明</p>
             <p class="small">
               每一步包含「思路标题 + 文字依据 + 公式」，由后端题目数据中的
-              <code class="mono">steps</code> 字段驱动，前端按顺序逐步展示。
+              <code class="mono">steps</code> 字段驱动；题图由
+              <code class="mono">figure</code> 字段驱动，
+              <code class="mono">stepHighlights</code> 按步高亮对应元素。
             </p>
           </div>
         </aside>
@@ -205,6 +226,19 @@ const difficultyText = computed(() => (question.value ? ['', '基础', '中档',
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.figure-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.figure-card__title {
+  font-size: 15px;
+  font-weight: 750;
 }
 
 .step__kicker {

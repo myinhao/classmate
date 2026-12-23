@@ -1,5 +1,6 @@
 import type { Question } from '@/services/types'
 import { point } from './textbook'
+import { questionFigures } from './question-figures'
 
 /**
  * 本地题库（mock）。
@@ -9,6 +10,7 @@ import { point } from './textbook'
 export const questions: Question[] = [
   {
     id: 'q-linear-1',
+    figure: questionFigures['q-linear-1'],
     stem: '已知一次函数 $y=(m-2)x+3$ 的图象经过第一、二、四象限，则 $m$ 的取值范围是（　　）',
     type: 'choice',
     options: [
@@ -31,6 +33,7 @@ export const questions: Question[] = [
   },
   {
     id: 'q-linear-2',
+    figure: questionFigures['q-linear-2'],
     stem: '一次函数 $y=kx+b$ 的图象经过点 $(1,3)$，且与直线 $y=-2x+1$ 平行，求这个一次函数的解析式。',
     type: 'solve',
     answer: '$y=-2x+5$',
@@ -47,6 +50,7 @@ export const questions: Question[] = [
   },
   {
     id: 'q-quad-1',
+    figure: questionFigures['q-quad-1'],
     stem: '二次函数 $y=-2(x-1)^2+3$ 的图象开口方向、对称轴和顶点坐标分别是（　　）',
     type: 'choice',
     options: [
@@ -69,6 +73,7 @@ export const questions: Question[] = [
   },
   {
     id: 'q-quad-2',
+    figure: questionFigures['q-quad-2'],
     stem: '某商品每件成本 $40$ 元，售价为 $x$ 元时每天可卖出 $(200-2x)$ 件。若每天利润为 $y$ 元，求售价定为多少时利润最大，最大利润是多少？',
     type: 'solve',
     answer: '售价 $70$ 元，最大利润 $1800$ 元',
@@ -86,6 +91,7 @@ export const questions: Question[] = [
   },
   {
     id: 'q-pyth-1',
+    figure: questionFigures['q-pyth-1'],
     stem: '直角三角形两条直角边分别为 $6$ 和 $8$，则斜边长为（　　）',
     type: 'choice',
     options: [
@@ -108,6 +114,7 @@ export const questions: Question[] = [
   },
   {
     id: 'q-pyth-2',
+    figure: questionFigures['q-pyth-2'],
     stem: '一架长 $2.5\\ \\text{m}$ 的梯子斜靠在竖直的墙上，梯子底端距墙脚 $0.7\\ \\text{m}$。若梯子底端向外滑动 $0.8\\ \\text{m}$，求梯子顶端下滑的距离。',
     type: 'solve',
     answer: '$0.4\\ \\text{m}$',
@@ -124,6 +131,7 @@ export const questions: Question[] = [
   },
   {
     id: 'q-parallel-1',
+    figure: questionFigures['q-parallel-1'],
     stem: '如图，$AB\\parallel CD$，$\\angle 1=70^\\circ$，则 $\\angle 2$ 的度数为（　　）',
     type: 'choice',
     options: [
@@ -145,6 +153,7 @@ export const questions: Question[] = [
   },
   {
     id: 'q-parallel-2',
+    figure: questionFigures['q-parallel-2'],
     stem: '如图，$AB\\parallel CD$，点 $E$ 在 $AB$ 与 $CD$ 之间，$\\angle B=35^\\circ$，$\\angle D=25^\\circ$，求 $\\angle BED$。',
     type: 'solve',
     answer: '$60^\\circ$',
@@ -161,6 +170,7 @@ export const questions: Question[] = [
   },
   {
     id: 'q-similar-1',
+    figure: questionFigures['q-similar-1'],
     stem: '若 $\\triangle ABC\\sim\\triangle DEF$，相似比为 $3:2$，且 $\\triangle ABC$ 的周长为 $24$，则 $\\triangle DEF$ 的周长为（　　）',
     type: 'choice',
     options: [
@@ -197,6 +207,7 @@ export const questions: Question[] = [
   },
   {
     id: 'q-chord-1',
+    figure: questionFigures['q-chord-1'],
     stem: '圆 $O$ 的半径为 $5\\ \\text{cm}$，弦 $AB=8\\ \\text{cm}$，则圆心 $O$ 到弦 $AB$ 的距离为（　　）',
     type: 'choice',
     options: [
@@ -218,6 +229,7 @@ export const questions: Question[] = [
   },
   {
     id: 'q-chord-2',
+    figure: questionFigures['q-chord-2'],
     stem: '已知圆 $O$ 的半径为 $10$，弦 $AB\\parallel CD$，且 $AB=16$，$CD=12$，两条弦在圆心的同侧。求两弦之间的距离。',
     type: 'solve',
     answer: '$2$',
@@ -234,6 +246,7 @@ export const questions: Question[] = [
   },
   {
     id: 'q-view-1',
+    figure: questionFigures['q-view-1'],
     stem: '一个几何体的三视图中，主视图与左视图都是正方形，俯视图是圆，这个几何体是（　　）',
     type: 'choice',
     options: [
@@ -256,6 +269,7 @@ export const questions: Question[] = [
   },
   {
     id: 'q-view-2',
+    figure: questionFigures['q-view-2'],
     stem: '由若干个相同的小正方体搭成的几何体，其俯视图为 $3\\times3$ 的方格，方格内数字表示该位置小正方体的个数：第一行 $1,2,1$，第二行 $0,1,0$，第三行 $1,0,1$。求该几何体的小正方体总数。',
     type: 'solve',
     answer: '$7$',

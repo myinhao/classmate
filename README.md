@@ -64,6 +64,7 @@ src/
     textbook.ts              教材目录与知识点（北师大版六册）
     lessons.ts               7 个精讲课程与 Manim 片段清单
     questions.ts             本地题库与分步讲解
+    question-figures.ts      每道题的题图描述（QuestionFigure）
     ocr.ts                   拍照识题任务、模拟识别结果与阶段定义
     agent.ts                 Agent 检索轨迹、来源与生成变式题
     review.ts                学生信息、错题与复习队列
@@ -75,6 +76,7 @@ src/
     MathText.vue             KaTeX 行内公式渲染
     FunctionPlot.vue         交互函数图像（参数滑块 + 坐标追踪）
     GeometryFigure.vue       几何示意图（勾股 / 相似 / 垂径 / 平行线 / 三视图）
+    QuestionFigure.vue       题目题图渲染器（读取 figure 字段，纯前端 SVG）
     ManimPlayer.vue          Manim 视频与生成说明
     QuestionCard.vue         题目卡片
   views/                     9 个页面组件
@@ -136,12 +138,82 @@ bash manim/render.sh
 渲染结果会自动复制到 `public/media/manim/`，页面通过 `ManimPlayer` 组件引用；
 修改 Python 场景后重新执行脚本，前端无需改代码。页面上每段视频下方也有「如何生成 / 替换」说明。
 
+## 题目题图（图形描述格式）
+
+讲题页 `/#/question/:id` 的「题图」区块完全由题目的 `figure` 字段驱动：
+
+- 数据结构：`src/services/types.ts` 中的 `QuestionFigure`（接口返回同名字段即可复用）
+- 渲染器：`src/components/QuestionFigure.vue`（手写 SVG，无第三方绘图库）
+- mock 数据：`src/mock/question-figures.ts`，由 `questions.ts` 逐题挂到 `figure` 上
+- 无 `figure` 的题显示「本题无需绘图」占位（示例：`q-similar-2`）
+
+### 顶层字段
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `viewBox` | `{xMin,yMin,xMax,yMax}` | 取景范围（数学坐标），缺省 `[-5,5]×[-4,6]` |
+| `aspect` | `'equal' \| 'stretch'` | `equal`（默认）横纵等比例，保证圆、直角不变形；函数图象用 `stretch` 横向铺满 |
+| `elements` | `FigureElement[]` | 图形元素列表，顺序不影响层级（渲染器按类型分层绘制） |
+| `stepHighlights` | `string[][]` | 与 `steps` 下标对齐，列出该步要高亮的元素 id |
+| `caption` | `string` | 图下方说明 |
+| `legend` | `{text,color}[]` | 图例 |
+
+### 元素类型（均需唯一 `id`）
+
+| type | 主要字段 | 用途 |
+| --- | --- | --- |
+| `axes` | `xRange` `yRange` `grid` `ticks` | 平面直角坐标系，自动取整刻度、网格与箭头 |
+| `function` | `kind:'linear'\|'quadratic'`、`linear:{a,b}`、`quadratic:{form:'general'\|'vertex',a,b,c,h,k}`、`domain` | 一次 / 二次函数图象 |
+| `point` | `at`、`label`、`labelOffset`、`hollow` | 点与字母标注 |
+| `segment` | `from` `to` `dashed` `arrow` `label` `labelOffset` | 线段；`dashed:true` 即辅助线 |
+| `angle` | `vertex` `from` `to` `radius` `right` `label` | 角的弧线标记，`right:true` 画直角符号 |
+| `polygon` | `points[]` `fill` `label` | 三角形、多边形、格子 |
+| `circle` | `center` `r` `fill` | 圆 |
+| `label` | `at` `text` `anchor` `size` `bold` `color` | 文字标注 |
+| `region` | `quadrant:1~4` 或 `points[]` `fill` `label` `labelAt` | 区域高亮（象限 / 任意多边形） |
+
+示例（`q-linear-1` 的精简版）：
+
+```json
+{
+  "viewBox": { "xMin": -5, "yMin": -4, "xMax": 5, "yMax": 6 },
+  "aspect": "stretch",
+  "elements": [
+    { "id": "axes", "type": "axes", "xRange": [-5, 5], "yRange": [-4, 6], "grid": true },
+    { "id": "r1", "type": "region", "quadrant": 1, "label": "第一象限", "labelAt": [3, 5] },
+    { "id": "r4", "type": "region", "quadrant": 4, "label": "第四象限", "labelAt": [3, -3.4] },
+    { "id": "f", "type": "function", "kind": "linear", "linear": { "a": -1, "b": 3 }, "label": "y=(m-2)x+3" },
+    { "id": "p-b", "type": "point", "at": [0, 3], "label": "(0, 3)", "labelOffset": [0.25, 0.25] }
+  ],
+  "stepHighlights": [["f", "p-b"], ["p-b"], ["r1", "r4", "f"]]
+}
+```
+
+### 分步联动
+
+`QuestionView.vue` 把 `visibleSteps - 1` 作为 `activeStep` 传给渲染器：命中的 id 高亮，其余元素降到 22% 透明度；
+图下方同时显示「正在高亮：第 N 步标题」。未开始讲解时不高亮、不淡化。
+
+### 由 Agent 生成这份描述（后续接入方式）
+
+渲染保持纯前端，Agent 只负责产出 `figure` JSON：
+
+1. **输入**：题干、答案、分步讲解，以及知识点（决定用坐标系还是平面几何）。
+2. **判定**：函数/象限/最值类 → `axes` + `function` + `region`；平面几何 → 直接用 `point/segment/angle/polygon/circle`；纯代数题可返回 `null`。
+3. **生成**：要求模型按上表逐元素输出，坐标自定但需自洽，每个元素带 `id`，并按讲解步骤给出 `stepHighlights`。
+4. **校验（前端或 BFF）**：`JSON.parse` → 逐元素校验 `type`/必填字段/id 唯一 → 坐标是否落在 `viewBox` 内 → 失败则丢弃 `figure`，页面自动退回「本题无需绘图」。
+5. **落库**：作为 `question.figure` 与题目一起返回（字段与 `QuestionFigure` 一致），前端无需改动；也可在 BFF 缓存，避免每次调用模型。
+
+建议在系统提示里固定 one-shot 示例（本文件的示例即可），并要求 `viewBox` 包住所有坐标、`stepHighlights` 长度与 `steps` 对齐。
+
 ## 已知限制
 
 - OCR 结果为固定 mock：上传任意图片都返回同一份识别结果。
 - Agent 检索轨迹、题源链接均为演示数据（链接为占位地址）。
 - 「入库」「加入复习」「记住了」等操作只改前端状态，刷新后恢复初始数据。
 - 精讲课程覆盖 7 个知识点，其余知识点只在目录中出现。
+- 题图覆盖本地题库的 13 道题（1 道纯比例题不绘图），OCR 识别与 Agent 生成题暂未带 `figure`，讲题页显示「本题无需绘图」。
+- 题图坐标是示意图，不保证与题干数值严格等比例（如平行线角度按示意绘制）。
 - 交互函数图的表达式求值仅用于演示（见上「安全」）。
 
 ## 许可

@@ -118,6 +118,173 @@ export interface FigureSpec {
   params?: GraphParam[]
 }
 
+/* ---------------- 题目题图（图形描述格式） ----------------
+ * 题目自带一份图形描述（Question.figure），由前端 QuestionFigure.vue 纯前端渲染。
+ * 坐标系为数学坐标系（x 向右、y 向上），单位由 viewBox 决定；
+ * 每个元素必须有 id，stepHighlights 通过 id 与分步讲解联动。
+ */
+
+/** 平面坐标点 [x, y] */
+export type FigureVec = [number, number]
+
+/** 画布取景范围（数学坐标） */
+export interface FigureViewBox {
+  xMin: number
+  yMin: number
+  xMax: number
+  yMax: number
+}
+
+interface FigureElementBase {
+  /** 元素 id，供分步高亮引用 */
+  id: string
+}
+
+/** 平面直角坐标系（含网格、刻度、箭头） */
+export interface FigureAxesSpec extends FigureElementBase {
+  type: 'axes'
+  xRange: [number, number]
+  yRange: [number, number]
+  grid?: boolean
+  ticks?: boolean
+  xLabel?: string
+  yLabel?: string
+}
+
+/** 函数图像：一次函数 y = ax + b；二次函数一般式或顶点式 */
+export interface FigureFunctionSpec extends FigureElementBase {
+  type: 'function'
+  kind: 'linear' | 'quadratic'
+  linear?: { a: number; b: number }
+  quadratic?: {
+    form: 'general' | 'vertex'
+    a: number
+    /** form=general 时使用 b、c */
+    b?: number
+    c?: number
+    /** form=vertex 时使用 h、k */
+    h?: number
+    k?: number
+  }
+  /** 绘制区间，缺省取坐标系 xRange */
+  domain?: [number, number]
+  color?: string
+  /** 曲线旁的表达式标注 */
+  label?: string
+  dashed?: boolean
+}
+
+/** 点（可带字母标注） */
+export interface FigurePointSpec extends FigureElementBase {
+  type: 'point'
+  at: FigureVec
+  label?: string
+  labelOffset?: FigureVec
+  hollow?: boolean
+  color?: string
+}
+
+/** 线段；辅助线用 dashed: true 表示 */
+export interface FigureSegmentSpec extends FigureElementBase {
+  type: 'segment'
+  from: FigureVec
+  to: FigureVec
+  dashed?: boolean
+  arrow?: boolean
+  color?: string
+  /** 线段中点标注，例如边长 6 */
+  label?: string
+  labelOffset?: FigureVec
+}
+
+/** 角（弧线标记），right: true 画直角符号 */
+export interface FigureAngleSpec extends FigureElementBase {
+  type: 'angle'
+  vertex: FigureVec
+  /** 角的两条边各取一个点确定方向 */
+  from: FigureVec
+  to: FigureVec
+  /** 弧半径（数学坐标单位） */
+  radius?: number
+  label?: string
+  right?: boolean
+  color?: string
+}
+
+/** 多边形（三角形等），可填充、可只描边 */
+export interface FigurePolygonSpec extends FigureElementBase {
+  type: 'polygon'
+  points: FigureVec[]
+  fill?: string
+  dashed?: boolean
+  color?: string
+  label?: string
+  labelOffset?: FigureVec
+}
+
+/** 圆 */
+export interface FigureCircleSpec extends FigureElementBase {
+  type: 'circle'
+  center: FigureVec
+  r: number
+  fill?: string
+  dashed?: boolean
+  color?: string
+  label?: string
+}
+
+/** 文字标注 */
+export interface FigureLabelSpec extends FigureElementBase {
+  type: 'label'
+  at: FigureVec
+  text: string
+  anchor?: 'start' | 'middle' | 'end'
+  size?: number
+  color?: string
+  bold?: boolean
+}
+
+/** 区域高亮：象限或任意多边形区域 */
+export interface FigureRegionSpec extends FigureElementBase {
+  type: 'region'
+  /** 象限 1~4（以坐标轴为界，取 viewBox 内范围） */
+  quadrant?: 1 | 2 | 3 | 4
+  /** 或用多边形顶点自定区域 */
+  points?: FigureVec[]
+  fill?: string
+  color?: string
+  label?: string
+  labelAt?: FigureVec
+}
+
+export type FigureElement =
+  | FigureAxesSpec
+  | FigureFunctionSpec
+  | FigurePointSpec
+  | FigureSegmentSpec
+  | FigureAngleSpec
+  | FigurePolygonSpec
+  | FigureCircleSpec
+  | FigureLabelSpec
+  | FigureRegionSpec
+
+/** 题目图形描述 */
+export interface QuestionFigure {
+  /** 取景范围，缺省 [-5,5]×[-4,6] */
+  viewBox?: FigureViewBox
+  /**
+   * 坐标轴缩放方式：
+   * - equal（默认）：横纵等比例，几何图（圆、直角）不会被拉变形；
+   * - stretch：横纵独立铺满画布，适合函数图象（否则抛物线会被压扁）。
+   */
+  aspect?: 'equal' | 'stretch'
+  elements: FigureElement[]
+  /** 与 Question.steps 下标对齐：该步需要高亮的元素 id */
+  stepHighlights?: string[][]
+  caption?: string
+  legend?: { text: string; color: string }[]
+}
+
 export interface ManimClip {
   id: string
   title: string
@@ -175,7 +342,8 @@ export interface Question {
   /** 原题出处，例如「2024 深圳中考 第 18 题」 */
   origin?: string
   steps: ExplainStep[]
-  figure?: FigureSpec
+  /** 题目题图（无图形的题可省略），由 QuestionFigure.vue 渲染 */
+  figure?: QuestionFigure
   tags: string[]
 }
 
