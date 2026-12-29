@@ -367,18 +367,8 @@ export function matchWorkbenchQuestion(input: string) {
 
 /** 构造 Agent 的解题回复（纯文本模板，支持 $...$ 公式） */
 export function buildAgentStepsMessage(question: WorkbenchQuestion) {
-  const modelLabel =
-    question.model.kind === '3d' ? 'Three.js 三维模型（可拖拽旋转、滚轮缩放）' : 'SVG 二维模型（随步骤高亮）'
-  const lines = question.steps.map((step, index) => {
-    const title = step.title.replace(/^第 \d+ 步：/, '')
-    const tex = step.tex ? ` → $${step.tex}$` : ''
-    return `第 ${index + 1} 步：${title}${tex}`
-  })
-
   return [
-    `已识别为「${question.category} · ${question.title}」题型，建模方式：${modelLabel}。`,
-    `解题步骤：\n${lines.join('\n')}`,
+    `已建模：${question.category} · ${question.title}。`,
     `答案：${question.answer}`,
-    '左侧已生成对应的解题模型：点左侧任一步骤可联动高亮模型元素，立体图形可直接拖拽旋转。',
   ].join('\n\n')
 }

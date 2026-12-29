@@ -31,6 +31,10 @@ const pointTotal = computed(() =>
   ),
 )
 
+/** 说明文案只进 tooltip，不铺在页面上 */
+const heroTip =
+  'classmate 面向初中生的学习与提分工具：课程按本地教材章节组织，刷题支持拍照识题与知识点出题，讲解配合函数图像和 Manim 动画。'
+
 const flows = [
   { step: '01', title: '看课程', desc: '七至九年级完整知识框架，挑选知识点精讲', to: '/course' },
   { step: '02', title: '拍照识题', desc: '上传作业照片，模拟 OCR 切题并匹配知识点', to: '/practice/ocr' },
@@ -45,17 +49,13 @@ const flows = [
     <section class="hero">
       <div class="hero__content">
         <p class="eyebrow">初中数学 · 深圳地区 · {{ textbookMeta.publisher }}</p>
-        <h1 class="hero__title">把一个知识点讲透<br />把一类题刷会</h1>
-        <p class="hero__desc">
-          classmate 面向初中生的学习与提分工具。当前聚焦初中数学，优先服务深圳地区：课程按本地教材章节组织，
-          刷题支持拍照识题与知识点出题，讲解配合函数图像和 Manim 动画。
-        </p>
+        <h1 class="hero__title" :title="heroTip">把一个知识点讲透<br />把一类题刷会</h1>
         <div class="row">
-          <RouterLink to="/workbench" class="btn btn--primary btn--lg">进入 AI 解题工作台</RouterLink>
-          <RouterLink to="/course" class="btn btn--lg">从课程开始</RouterLink>
-          <RouterLink to="/practice/ocr" class="btn btn--lg">试一次拍照识题</RouterLink>
+          <RouterLink to="/workbench" class="btn btn--primary btn--lg">AI 工作台</RouterLink>
+          <RouterLink to="/course" class="btn btn--lg">看课程</RouterLink>
+          <RouterLink to="/practice/ocr" class="btn btn--lg">拍照识题</RouterLink>
         </div>
-        <p class="hero__note">当前为前端演示版本：所有数据为模拟数据，未接入后端、OCR 与题库服务。</p>
+        <p class="hero__note">演示版本：数据均为 mock，未接后端。</p>
       </div>
 
       <div class="hero__art" aria-hidden="true">
@@ -93,13 +93,17 @@ const flows = [
     <section class="stack">
       <div class="card-head">
         <h2 class="section-title">演示动线</h2>
-        <span class="small muted">沿着 01 → 05 就能走完整个 demo</span>
       </div>
       <div class="grid grid--5">
-        <RouterLink v-for="flow in flows" :key="flow.step" :to="flow.to" class="flow-card">
+        <RouterLink
+          v-for="flow in flows"
+          :key="flow.step"
+          :to="flow.to"
+          class="flow-card"
+          :title="flow.desc"
+        >
           <span class="flow-card__step">{{ flow.step }}</span>
           <strong>{{ flow.title }}</strong>
-          <span class="small muted">{{ flow.desc }}</span>
         </RouterLink>
       </div>
     </section>
@@ -141,18 +145,16 @@ const flows = [
       </div>
 
       <aside class="card card--soft stack" style="gap: 12px">
-        <h3 class="card-title">教材版本</h3>
+        <h3 class="card-title" :title="textbookMeta.note">教材版本</h3>
         <p class="small">
           <strong>{{ textbookMeta.publisher }}</strong><br />
           {{ textbookMeta.edition }}<br />
           适用地区：{{ textbookMeta.region }}
         </p>
-        <p class="tiny muted">{{ textbookMeta.note }}</p>
         <div class="row" style="gap: 6px">
           <span class="tag tag--gray">已收录 {{ books.length }} 册</span>
           <span class="tag tag--gray">{{ pointTotal }} 个知识点</span>
         </div>
-        <p class="tiny muted">目录数据位于 <code class="mono">{{ textbookMeta.sourceFile }}</code>，可与版本切换。</p>
       </aside>
     </section>
 

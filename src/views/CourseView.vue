@@ -78,14 +78,11 @@ const difficultyLabel = ['', '基础', '中档', '压轴']
     <header class="stack" style="gap: 10px">
       <p class="eyebrow">学习 / 知识管理</p>
       <h1 class="page-title">初中数学课程目录</h1>
-      <p class="page-subtitle">
-        按 {{ textbookMeta.publisher }} 六册章节整理，共 {{ books.length }} 册、{{ totalPoints }} 个知识点。
-        带「精讲」标记的知识点已做成可交互课程页，其余知识点保留在目录中，便于后续补齐。
-      </p>
       <div class="row">
         <span class="tag tag--accent">教材版本：{{ textbookMeta.publisher }}</span>
         <span class="tag tag--gray">地区：{{ textbookMeta.region }}</span>
         <span class="tag tag--outline">{{ textbookMeta.edition }}</span>
+        <span class="tag tag--gray">{{ books.length }} 册 · {{ totalPoints }} 个知识点</span>
       </div>
     </header>
 
@@ -137,7 +134,7 @@ const difficultyLabel = ['', '基础', '中档', '压轴']
           <span v-if="lessonOf(item.point.id)" class="tag tag--success">精讲</span>
           <span v-else class="tag tag--gray">暂无精讲</span>
         </RouterLink>
-        <p v-if="!searchResults.length" class="small muted" style="padding: 16px 0">没有匹配的知识点，换个关键词试试。</p>
+        <p v-if="!searchResults.length" class="small muted" style="padding: 16px 0">无匹配，换个关键词。</p>
       </div>
     </div>
 
@@ -202,14 +199,11 @@ const difficultyLabel = ['', '基础', '中档', '压轴']
         </div>
 
         <div class="card card--soft stack" style="gap: 8px">
-          <h3 class="card-title">关于教材目录</h3>
+          <h3 class="card-title" :title="`目录按六册章节与知识点整理；「数学活动」「综合与实践」等栏目未单列。目录文件：${textbookMeta.sourceFile}`">
+            关于教材目录
+          </h3>
           <p class="tiny muted">
-            深圳初中数学使用北师大版教材，目录按六册章节与知识点整理；
-            「数学活动」「综合与实践」等栏目未单列。
-          </p>
-          <p class="tiny muted">
-            目录文件：<code class="mono">{{ textbookMeta.sourceFile }}</code><br />
-            如需切换到其他版本，只改该文件，页面结构不变。
+            <code class="mono">{{ textbookMeta.sourceFile }}</code>
           </p>
         </div>
       </aside>

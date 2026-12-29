@@ -93,10 +93,6 @@ const totalDuration = computed(() =>
     <header class="stack" style="gap: 10px">
       <p class="eyebrow">刷题管理 / Agent 能力</p>
       <h1 class="page-title">按知识点搜题与出题</h1>
-      <p class="page-subtitle">
-        选定教材知识点后，Agent 会拆解检索意图、联网搜集同类题、去重分层，再生成变式题与分步解析。
-        演示版不真正联网：检索轨迹、题源与生成结果均为 mock。
-      </p>
     </header>
 
     <div class="search-layout">
@@ -132,7 +128,7 @@ const totalDuration = computed(() =>
         </label>
 
         <label class="field">
-          <span class="field__label">检索需求（可写多个关键词）</span>
+          <span class="field__label">检索需求</span>
           <textarea v-model="query" rows="3" placeholder="例如：一次函数图象平移、待定系数法、深圳中考真题"></textarea>
         </label>
 
@@ -147,15 +143,11 @@ const totalDuration = computed(() =>
           <button type="button" class="btn btn--primary" :disabled="!canRun" @click="run">
             {{ running ? 'Agent 正在检索…' : '开始检索并出题' }}
           </button>
-          <span v-if="running" class="tiny muted">正在联网检索与生成，请稍候…</span>
         </div>
 
-        <div class="notice notice--muted">
+        <div class="notice notice--muted" title="真实实现为 POST /agent/search，返回 trace 与 results / generated，前端只负责按轨迹回放。">
           <span>接口</span>
-          <span>
-            真实实现为 <code class="mono">POST /agent/search</code>，返回 <code class="mono">trace</code> 与
-            <code class="mono">results / generated</code>，前端只负责按轨迹回放。
-          </span>
+          <span><code class="mono">POST /agent/search</code></span>
         </div>
       </section>
 
@@ -165,7 +157,7 @@ const totalDuration = computed(() =>
           <span v-if="task" class="tag tag--gray">耗时 {{ totalDuration }}s</span>
         </div>
 
-        <p v-if="!task && !running" class="small muted">点击左侧按钮后，这里会显示 Agent 的思考与检索过程。</p>
+        <p v-if="!task && !running" class="small muted">点击「开始检索并出题」后显示轨迹。</p>
 
         <ol v-if="task" class="trace">
           <li v-for="(step, index) in task.trace.slice(0, visibleSteps)" :key="step.label" class="trace__item">
@@ -187,7 +179,7 @@ const totalDuration = computed(() =>
                 >
                   🔗 {{ source.title }}
                 </a>
-                <span class="tiny muted">（演示占位链接）</span>
+                <span class="tiny muted" title="演示占位链接">（演示）</span>
               </div>
             </div>
           </li>
@@ -203,7 +195,7 @@ const totalDuration = computed(() =>
     <section v-if="task" class="stack">
       <div class="card-head" style="margin: 0">
         <h2 class="section-title">检索结果 · {{ task.results.length }} 道</h2>
-        <span class="tag tag--gray">来源：本地题库 + 联网检索（mock）</span>
+        <span class="tag tag--gray">本地 + 联网（mock）</span>
       </div>
       <div class="stack" style="gap: 12px">
         <QuestionCard v-for="item in task.results" :key="item.id" :question="item" />

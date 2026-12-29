@@ -47,7 +47,7 @@ const typeText = computed(
         <span v-for="id in question.knowledgePointIds" :key="id" class="tag">{{ nameOf(id) }}</span>
       </div>
       <RouterLink v-if="showAction" :to="`/question/${question.id}`" class="qcard__action">
-        查看分步讲解 →
+        看讲解 →
       </RouterLink>
     </div>
   </article>

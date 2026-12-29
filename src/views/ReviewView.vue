@@ -62,10 +62,6 @@ const stageText = (stage: number) => ['', '第 1 轮 · 1 天后', '第 2 轮 ·
     <header class="stack" style="gap: 10px">
       <p class="eyebrow">复习管理</p>
       <h1 class="page-title">错题与间隔重复复习</h1>
-      <p class="page-subtitle">
-        拍照识题或练习中做错的题会自动进入复习队列，按「1 天 → 3 天 → 7 天」的节奏推送。
-        演示中所有操作只在前端生效，不会写入后端。
-      </p>
     </header>
 
     <section v-if="profile" class="grid grid--4">
@@ -86,7 +82,7 @@ const stageText = (stage: number) => ['', '第 1 轮 · 1 天后', '第 2 轮 ·
             <span class="tag tag--warn">{{ due.length }} 项到期</span>
           </div>
 
-          <div v-if="!due.length" class="notice notice--muted">今天没有到期的复习，去课程里学一个新知识点吧。</div>
+          <div v-if="!due.length" class="notice notice--muted">今日无到期复习。</div>
 
           <article v-for="item in due" :key="item.id" class="review">
             <div class="row row--between" style="align-items: flex-start">
@@ -126,7 +122,6 @@ const stageText = (stage: number) => ['', '第 1 轮 · 1 天后', '第 2 轮 ·
       <aside class="stack">
         <div class="card stack">
           <h2 class="card-title">已掌握</h2>
-          <p class="small muted">完成 3 轮复习后自动归档。</p>
           <div class="list">
             <div v-for="item in mastered" :key="item.id" class="list-row">
               <span class="tag tag--success">✓</span>
@@ -140,15 +135,8 @@ const stageText = (stage: number) => ['', '第 1 轮 · 1 天后', '第 2 轮 ·
         </div>
 
         <div class="card card--soft stack">
-          <h2 class="card-title">复习规则（演示）</h2>
-          <p class="small muted">
-            答对推进一轮：1 天 → 3 天 → 7 天；连续 3 轮答对认为是已掌握。
-            答错回到第 1 轮，明天再复习。
-          </p>
-          <p class="tiny muted">
-            真实实现由后端调度，接口：<code class="mono">GET /review/items</code>、
-            <code class="mono">POST /review/items/:id/result</code>。
-          </p>
+          <h2 class="card-title" title="真实实现由后端调度：GET /review/items、POST /review/items/:id/result">复习规则（演示）</h2>
+          <p class="small muted">间隔 1 → 3 → 7 天，连对 3 轮归档；答错回第 1 轮。</p>
         </div>
       </aside>
     </section>

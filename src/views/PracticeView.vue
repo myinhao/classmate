@@ -40,27 +40,21 @@ const topPoints = computed(() => {
     <header class="stack" style="gap: 10px">
       <p class="eyebrow">刷题管理</p>
       <h1 class="page-title">把纸质作业变成可复习的题</h1>
-      <p class="page-subtitle">
-        拍照上传作业或试卷后，走一遍「OCR 识别 → 题目结构化 → 知识点匹配 → 入库 → 复习」的流程。
-        当前为演示版本：识别结果由 mock 数据提供，不调用真实 OCR 服务。
-      </p>
     </header>
 
     <section class="grid grid--2 practice-hero">
-      <RouterLink to="/practice/ocr" class="launch launch--upload">
+      <RouterLink to="/practice/ocr" class="launch launch--upload" title="上传作业照片，自动切题并匹配知识点，一键加入题库与复习计划。">
         <span class="launch__icon">📷</span>
         <div>
           <h2 class="launch__title">拍照识题</h2>
-          <p class="launch__desc">上传作业照片，自动切题并匹配知识点，一键加入题库与复习计划。</p>
         </div>
         <span class="launch__cta">开始识别 →</span>
       </RouterLink>
 
-      <RouterLink to="/search" class="launch launch--agent">
+      <RouterLink to="/search" class="launch launch--agent" title="指定知识点，让 Agent 联网搜集同类题，并生成变式题与分步解析。">
         <span class="launch__icon">🤖</span>
         <div>
           <h2 class="launch__title">Agent 搜题 / 出题</h2>
-          <p class="launch__desc">指定知识点，让 Agent 联网搜集同类题，并生成变式题与分步解析。</p>
         </div>
         <span class="launch__cta">去搜题 →</span>
       </RouterLink>
@@ -101,13 +95,12 @@ const topPoints = computed(() => {
       <div class="card stack">
         <div class="card-head" style="margin: 0">
           <h2 class="section-title">知识点专项练习</h2>
-          <span class="small muted">按本地题库统计</span>
         </div>
         <div class="list">
           <div v-for="item in topPoints" :key="item.id" class="list-row">
             <div style="flex: 1; min-width: 0">
               <p class="small strong">{{ item.name }}</p>
-              <p class="tiny muted">{{ item.count }} 道题 · 含分步讲解</p>
+              <p class="tiny muted">{{ item.count }} 道题</p>
             </div>
             <RouterLink :to="`/search?point=${item.id}`" class="btn btn--ghost btn--sm">去出题</RouterLink>
           </div>

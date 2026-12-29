@@ -61,8 +61,7 @@ function welcome() {
   messages.value = []
   pushMessage({
     role: 'agent',
-    text:
-      '你好，我是 classmate 解题 Agent。\n把题目发给我，或直接点下面的预置题。我会先给出分步题解，再在左侧同步生成解题模型：\n· 平面几何 → 2D 图形（复用题图 SVG 渲染）\n· 立体几何 → Three.js 3D 模型（可旋转、缩放、截面高亮）\n· 函数题 → 平面直角坐标系与函数图象',
+    text: '发题目给我，左侧出题解与模型。',
     tags: ['demo 模式', '全 mock 数据'],
   })
 }
@@ -88,9 +87,9 @@ function applyQuestion(
       tags: [question.category, question.model.kind === '3d' ? '3D 模型' : '2D 模型'],
       demo:
         options.matched === false
-          ? `未命中预置关键词，按题型兜底选用模板「${question.title}」（演示数据，非真实推理）`
+          ? `未命中关键词，兜底模板「${question.title}」（演示）`
           : echo
-            ? `演示环境：按题干关键词匹配到预置模板「${question.title}」，题解与模型均来自该模板`
+            ? `演示：按关键词匹配模板「${question.title}」`
             : undefined,
     })
     scrollActiveStep()
@@ -222,10 +221,9 @@ onBeforeUnmount(() => {
     <div class="wb-topbar">
       <div>
         <p class="eyebrow">AI 解题工作台</p>
-        <h1 class="wb-topbar__title">题目交给 Agent，模型同步长出来</h1>
-        <p class="small muted">
-          右边对话选预置题或直接输入题干；左边自动生成「分步题解 + 解题模型」，立体几何为可旋转的 Three.js 视图。
-        </p>
+        <h1 class="wb-topbar__title" title="右边对话选预置题或直接输入题干；左边自动生成「分步题解 + 解题模型」，立体几何为可旋转的 Three.js 视图。">
+          题目交给 Agent，模型同步长出来
+        </h1>
       </div>
       <div class="row" style="gap: 6px">
         <span class="tag tag--accent">前端 demo · mock 数据</span>
@@ -258,8 +256,8 @@ onBeforeUnmount(() => {
 
         <div class="wb-stem">
           <MathText :text="shownStem" />
-          <p v-if="typedStem" class="tiny muted wb-stem__note">
-            演示环境：模型与题解取自最接近的预置模板「{{ current.title }}」。
+          <p v-if="typedStem" class="tiny muted wb-stem__note" :title="`演示环境：模型与题解取自最接近的预置模板「${current.title}」。`">
+            演示：按关键词匹配模板
           </p>
         </div>
 
@@ -267,8 +265,7 @@ onBeforeUnmount(() => {
           <section class="card wb-model">
             <div class="wb-model__head">
               <div>
-                <h3 class="wb-model__title">解题模型</h3>
-                <p class="tiny muted">{{ current.model.hint || current.capability }}</p>
+                <h3 class="wb-model__title" :title="current.model.hint || current.capability">解题模型</h3>
               </div>
               <span class="tag tag--gray">{{ current.capability.split(' · ')[0] }}</span>
             </div>
@@ -383,13 +380,13 @@ onBeforeUnmount(() => {
             <span class="wb-avatar wb-avatar--sm">AI</span>
             <div class="wb-msg__bubble wb-msg__bubble--typing">
               <span class="wb-typing"><i></i><i></i><i></i></span>
-              正在识别题型并生成解题模型…
+              正在建模…
             </div>
           </div>
         </div>
 
         <div class="wb-presets">
-          <p class="tiny muted wb-presets__label">预置题目（点击直接演示）</p>
+          <p class="tiny muted wb-presets__label">预置题目</p>
           <div class="wb-presets__grid">
             <button
               v-for="question in workbenchQuestions"

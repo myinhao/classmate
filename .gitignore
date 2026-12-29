@@ -11,3 +11,6 @@ __pycache__/
 # 本地环境变量
 .env.local
 .env.*.local
+
+# 本地截图目录
+.trae/screenshots/

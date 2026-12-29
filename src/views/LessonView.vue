@@ -215,9 +215,10 @@ function scrollToBlock(id: string) {
             <p class="tiny muted">{{ lesson.bookTitle }} · {{ lesson.chapterTitle }}</p>
           </div>
           <div class="card card--soft stack" style="gap: 8px">
-            <p class="tiny muted">配套能力</p>
-            <p class="small">交互函数图像、几何示意图与 Manim 动画均来自组件化实现，后续接入后端时只需替换数据来源。</p>
-            <RouterLink to="/about" class="small">查看技术说明 →</RouterLink>
+            <p class="tiny muted" title="交互函数图像、几何示意图与 Manim 动画均为组件化实现，接入后端时只需替换数据来源。">
+              配套能力
+            </p>
+            <RouterLink to="/about" class="small">技术说明 →</RouterLink>
           </div>
         </aside>
       </div>

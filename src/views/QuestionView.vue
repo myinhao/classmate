@@ -116,12 +116,12 @@ const difficultyText = computed(() => (question.value ? ['', '基础', '中档',
           <section v-if="question.figure" class="card stack figure-card">
             <div class="figure-card__head">
               <h2 class="figure-card__title">题图</h2>
-              <span class="tiny muted">依题目 figure 字段渲染 · 随讲解联动</span>
+              <span class="tiny muted" title="依题目 figure 字段渲染，随讲解步骤联动高亮">随步联动</span>
             </div>
             <QuestionFigure :spec="question.figure" :active-step="activeStep" :active-title="activeStepTitle" />
           </section>
           <section v-else class="card card--soft">
-            <p class="tiny muted">本题无需绘图：讲解以文字推理与公式变形为主。</p>
+            <p class="tiny muted">本题无需绘图。</p>
           </section>
 
           <section v-for="(step, index) in steps.slice(0, visibleSteps)" :key="step.title" class="card step">
@@ -133,21 +133,19 @@ const difficultyText = computed(() => (question.value ? ['', '基础', '中档',
             </div>
           </section>
 
-          <p v-if="!visibleSteps" class="notice notice--muted">
-            建议先自己动笔做一遍，再点击「开始分步讲解」逐步核对思路。
-          </p>
+          <p v-if="!visibleSteps" class="notice notice--muted">先自己做一遍，再逐步核对。</p>
 
           <section v-if="showAnswer" class="card answer-card">
             <p class="answer-card__label">标准答案</p>
             <p class="answer-card__body"><MathText :text="question.answer" /></p>
             <div class="row" style="margin-top: 10px">
               <button type="button" class="btn btn--soft btn--sm" :disabled="added" @click="added = true">
-                {{ added ? '已加入复习队列' : '加入错题 / 复习队列' }}
+                {{ added ? '已加入复习' : '加入复习队列' }}
               </button>
               <RouterLink to="/review" class="small">去复习 →</RouterLink>
             </div>
             <p v-if="added" class="tiny muted" style="margin-top: 6px">
-              演示环境：仅在前端提示，未写入后端。
+              演示：不写入后端。
             </p>
           </section>
         </div>
@@ -179,14 +177,8 @@ const difficultyText = computed(() => (question.value ? ['', '基础', '中档',
             <p v-if="!related.length" class="tiny muted">暂无同类题。</p>
           </div>
 
-          <div class="card card--soft">
-            <p class="tiny muted">讲解结构说明</p>
-            <p class="small">
-              每一步包含「思路标题 + 文字依据 + 公式」，由后端题目数据中的
-              <code class="mono">steps</code> 字段驱动；题图由
-              <code class="mono">figure</code> 字段驱动，
-              <code class="mono">stepHighlights</code> 按步高亮对应元素。
-            </p>
+          <div class="card card--soft" title="每步包含思路标题 + 文字依据 + 公式，由后端 steps 字段驱动；题图由 figure 字段驱动，stepHighlights 按步高亮。">
+            <p class="tiny muted">讲解结构</p>
           </div>
         </aside>
       </div>

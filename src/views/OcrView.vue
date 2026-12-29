@@ -44,7 +44,7 @@ function onFileChange(event: Event) {
   if (!file) return
   if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
   previewUrl.value = URL.createObjectURL(file)
-  toast.value = `已选择照片：${file.name}（演示环境不会真的上传）`
+  toast.value = `已选择：${file.name}（不会真上传）`
 }
 
 async function start() {
@@ -66,14 +66,14 @@ async function start() {
 
 function markStored(id: string) {
   stored.value[id] = true
-  toast.value = '已加入本地题库（演示：真实环境会写入题库并生成复习计划）'
+  toast.value = '已入库（演示）'
 }
 
 function storeAll() {
   task.value?.questions.forEach((item) => {
     stored.value[item.id] = true
   })
-  toast.value = '全部题目已入库，并加入复习计划'
+  toast.value = '已全部入库'
 }
 
 const storedCount = computed(() => Object.values(stored.value).filter(Boolean).length)
@@ -97,10 +97,6 @@ const statusLabel: Record<string, string> = {
         <span>拍照识题</span>
       </div>
       <h1 class="page-title">拍照识题</h1>
-      <p class="page-subtitle">
-        上传作业或试卷照片，经历「OCR 文字识别 → 题目结构化 → 知识点匹配 → 入库 → 复习」的完整流程。
-        演示版的识别结果是固定 mock，页面流程与真实后端一致。
-      </p>
     </header>
 
     <div class="ocr-layout">
@@ -122,7 +118,9 @@ const statusLabel: Record<string, string> = {
           <button type="button" class="btn btn--primary" :disabled="phase === 'running'" @click="start">
             {{ phase === 'running' ? '识别中…' : phase === 'done' ? '重新识别' : '开始识别' }}
           </button>
-          <span class="tiny muted">{{ previewUrl ? '当前使用你选择的图片' : '当前使用内置示例照片' }}</span>
+          <span class="tiny muted" :title="previewUrl ? '当前使用你选择的图片' : '当前使用内置示例照片'">
+            {{ previewUrl ? '你的图片' : '示例照片' }}
+          </span>
         </div>
 
         <p v-if="toast" class="notice">{{ toast }}</p>
@@ -139,9 +137,17 @@ const statusLabel: Record<string, string> = {
       </section>
 
       <aside class="card stack" style="gap: 12px">
-        <h2 class="section-title">识别流程</h2>
+        <h2 class="section-title" title="真实接入时：照片经对象存储上传后创建任务，前端轮询或订阅任务状态；接口约定见 src/services/api.ts 的 runOcrTask。">
+          识别流程
+        </h2>
         <ol class="stages">
-          <li v-for="stage in stages" :key="stage.key" class="stage" :class="`stage--${stageState(stage.key)}`">
+          <li
+            v-for="stage in stages"
+            :key="stage.key"
+            class="stage"
+            :class="`stage--${stageState(stage.key)}`"
+            :title="stage.detail"
+          >
             <span class="stage__dot">
               <span v-if="stageState(stage.key) === 'done'">✓</span>
               <span v-else-if="stageState(stage.key) === 'active'" class="pulse">●</span>
@@ -149,17 +155,9 @@ const statusLabel: Record<string, string> = {
             </span>
             <span class="stage__body">
               <span class="stage__label">{{ stage.label }}</span>
-              <span class="stage__detail">{{ stage.detail }}</span>
             </span>
           </li>
         </ol>
-        <div class="notice notice--muted">
-          <span>说明</span>
-          <span>
-            真实接入时：照片经对象存储上传后创建任务，前端轮询或订阅任务状态；
-            接口约定见 <code class="mono">src/services/api.ts</code> 的 <code class="mono">runOcrTask</code>。
-          </span>
-        </div>
       </aside>
     </div>
 
@@ -223,8 +221,8 @@ const statusLabel: Record<string, string> = {
         </div>
 
         <div class="row">
-          <RouterLink :to="`/question/${item.id}`" class="btn btn--ghost btn--sm">查看分步讲解</RouterLink>
-          <RouterLink to="/review" class="small">加入复习计划 →</RouterLink>
+          <RouterLink :to="`/question/${item.id}`" class="btn btn--ghost btn--sm">看讲解</RouterLink>
+          <RouterLink to="/review" class="small">加入复习 →</RouterLink>
         </div>
       </article>
     </section>
