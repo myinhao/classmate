@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>几何方案实测 · classmate</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <!-- 独立体验页：不接入主应用路由，静态资源放在 public/demos 下 -->
+    <header class="top">
+      <h1>几何方案实测</h1>
+      <a class="ours" href="/#/workbench">我们的实现 →</a>
+    </header>
+
+    <p class="task">等腰三角形 · AB=AC=5 · BC=6 · D 为 BC 中点</p>
+
+    <!-- 首帧耗时对比条，随各方案加载完成实时更新 -->
+    <section class="bench" id="bench" aria-label="首帧耗时对比">
+      <ul class="bench-list" id="bench-list"></ul>
+    </section>
+
+    <main class="grid" id="grid"></main>
+
+    <footer class="verdict">
+      <p><b>推荐</b> JSXGraph：首帧最快，高亮与动画 API 开箱可用</p>
+      <p><b>GeoGebra</b>：能力最全，首帧最慢，需懒加载兜底</p>
+      <p><b>Paper.js</b>：只有绘图原语，几何与吸附全要自写</p>
+      <p class="drop">已剔除 CindyJS：官方 CDN 5.2s，npm 构建缺绘图函数</p>
+    </footer>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
