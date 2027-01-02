@@ -320,6 +320,41 @@ export interface QuestionFigure {
   legend?: { text: string; color: string }[]
 }
 
+/* ---------------- 考生自己作图（只在前端暂存） ----------------
+ * 与题目自带的 figure 分开：作图结果不写回题目、不参与分步播放，
+ * 切步骤或播放时保留；样式统一走灰色系，蓝色只留给自动高亮。
+ */
+
+/** 作图工具 */
+export type SketchTool = 'line' | 'midpoint' | 'point' | 'highlight'
+
+/** 考生画出的一条内容 */
+export interface SketchItem {
+  id: string
+  /** line：自己连的线；point：标的点（含中点）；highlight：给已有线加灰色高亮 */
+  kind: 'line' | 'point' | 'highlight'
+  /** line / highlight 的两端 */
+  from?: FigureVec
+  to?: FigureVec
+  /** point 的落点 */
+  at?: FigureVec
+  /** point 取的是哪条线的中点，用于画等分刻线 */
+  midOf?: [FigureVec, FigureVec]
+}
+
+/** 作图时一次点击 / 悬停的命中结果（坐标已完成吸附） */
+export interface FigureHit {
+  /** 吸附后的落点（数学坐标） */
+  at: FigureVec
+  /** 吸附到哪类对象；null 表示空白处自由落点 */
+  snapped: 'vertex' | 'midpoint' | 'point' | 'segment' | null
+  /** 命中的元素 id（吸附点或线段） */
+  id?: string
+  /** 命中线段时的两端，供「取中点」「高亮」使用 */
+  from?: FigureVec
+  to?: FigureVec
+}
+
 /* ---------------- AI 解题工作台：三维模型（Three.js 声明式描述） ----------------
  * 由 SolidFigure.vue 解析渲染。坐标系为右手系、y 轴向上（数学习惯），
  * 所有几何量用同一套世界单位；相机预设也用世界坐标描述。

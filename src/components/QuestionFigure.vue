@@ -6,6 +6,7 @@ import type {
   FigureCircleSpec,
   FigureElement,
   FigureFunctionSpec,
+  FigureHit,
   FigureLabelSpec,
   FigureMidpointSpec,
   FigurePointSpec,
@@ -14,6 +15,8 @@ import type {
   FigureSegmentSpec,
   FigureVec,
   QuestionFigure,
+  SketchItem,
+  SketchTool,
 } from '@/services/types'
 
 /**
@@ -23,6 +26,9 @@ import type {
  *
  * 分步生长（figure.build）：按步骤揭示元素——线段用 stroke-dashoffset 遮罩生长，
  * 点/中点淡入并放大，当前步高亮元素脉冲；未揭示的元素不渲染。
+ *
+ * 考生作图（sketch + sketchTool）：开启后在图上做命中测试（按屏幕像素吸附到顶点/中点/已画点/线段），
+ * 把结果 emit 给页面；作图内容用灰色系渲染，和自动演示的蓝色高亮区分。
  */
 const props = withDefaults(
   defineProps<{
@@ -33,9 +39,32 @@ const props = withDefaults(
     activeTitle?: string
     /** 是否播放生长动画；关闭后（打印、截图）直接显示最终形态 */
     animate?: boolean
+    /** 考生作图内容 */
+    sketch?: SketchItem[]
+    /** 当前作图工具；null 表示未开启作图 */
+    sketchTool?: SketchTool | null
+    /** 画线时已落下的第一个点 */
+    sketchPending?: FigureVec | null
+    /** 鼠标位置（用于落点提示与预览线） */
+    sketchHover?: FigureVec | null
   }>(),
-  { activeStep: -1, activeTitle: '', animate: true },
+  {
+    activeStep: -1,
+    activeTitle: '',
+    animate: true,
+    sketch: () => [],
+    sketchTool: null,
+    sketchPending: null,
+    sketchHover: null,
+  },
 )
+
+const emit = defineEmits<{
+  /** 作图点击：返回吸附后的落点与命中对象 */
+  hit: [payload: FigureHit]
+  /** 作图悬停：用于落点提示 */
+  hover: [payload: FigureHit | null]
+}>()
 
 const W = 640
 const H = 400
@@ -324,13 +353,13 @@ interface MidpointGeom {
   label: FigureVec
 }
 
-function midpointGeom(el: FigureMidpointSpec): MidpointGeom {
-  const a = pt(el.from)
-  const b = pt(el.to)
+/** 中点两侧的等分刻线（屏幕坐标路径），中点点与考生画的中点共用 */
+function midTicks(from: FigureVec, to: FigureVec): [string, string] {
+  const a = pt(from)
+  const b = pt(to)
   const dx = b[0] - a[0]
   const dy = b[1] - a[1]
   const len = Math.hypot(dx, dy) || 1
-  // 屏幕坐标下的单位法向量，用于画等分刻线
   const nx = (-dy / len) * 5
   const ny = (dx / len) * 5
   const tick = (ratio: number) => {
@@ -338,17 +367,204 @@ function midpointGeom(el: FigureMidpointSpec): MidpointGeom {
     const y = a[1] + dy * ratio
     return `M${(x - nx).toFixed(1)} ${(y - ny).toFixed(1)} L${(x + nx).toFixed(1)} ${(y + ny).toFixed(1)}`
   }
+  return [tick(0.25), tick(0.75)]
+}
+
+function midpointGeom(el: FigureMidpointSpec): MidpointGeom {
+  const a = pt(el.from)
+  const b = pt(el.to)
+  const [tick1, tick2] = midTicks(el.from, el.to)
   return {
     cx: (a[0] + b[0]) / 2,
     cy: (a[1] + b[1]) / 2,
-    tick1: tick(0.25),
-    tick2: tick(0.75),
+    tick1,
+    tick2,
     label: [
       (el.from[0] + el.to[0]) / 2 + (el.labelOffset?.[0] ?? 0),
       (el.from[1] + el.to[1]) / 2 + (el.labelOffset?.[1] ?? 0),
     ],
   }
 }
+
+/* ---------------- 考生作图：命中测试与吸附 ----------------
+ * 命中半径按屏幕像素给定，再换算回 viewBox 单位，
+ * 这样窗口缩放、图形大小变化时手感一致。
+ */
+const svgRef = ref<SVGSVGElement | null>(null)
+const SNAP_POINT_PX = 16
+const SNAP_LINE_PX = 9
+
+interface SnapPoint {
+  at: FigureVec
+  kind: 'vertex' | 'midpoint' | 'point'
+  id: string
+}
+
+interface SnapLine {
+  id: string
+  from: FigureVec
+  to: FigureVec
+}
+
+const snapPoints = computed<SnapPoint[]>(() => {
+  const list: SnapPoint[] = []
+  points.value.forEach((el) => list.push({ at: el.at, kind: 'vertex', id: el.id }))
+  midpoints.value.forEach((el) =>
+    list.push({
+      at: [(el.from[0] + el.to[0]) / 2, (el.from[1] + el.to[1]) / 2],
+      kind: 'midpoint',
+      id: el.id,
+    }),
+  )
+  polygons.value.forEach((el) =>
+    el.points.forEach((p, index) => list.push({ at: p, kind: 'vertex', id: `${el.id}#${index}` })),
+  )
+  props.sketch.forEach((item) => {
+    if (item.kind === 'point' && item.at) list.push({ at: item.at, kind: 'point', id: item.id })
+  })
+  return list
+})
+
+const snapLines = computed<SnapLine[]>(() => {
+  const list: SnapLine[] = segments.value.map((el) => ({ id: el.id, from: el.from, to: el.to }))
+  polygons.value.forEach((el) => {
+    const pts = el.points
+    pts.forEach((p, index) => {
+      list.push({ id: `${el.id}#edge${index}`, from: p, to: pts[(index + 1) % pts.length] })
+    })
+  })
+  props.sketch.forEach((item) => {
+    if (item.kind === 'line' && item.from && item.to) list.push({ id: item.id, from: item.from, to: item.to })
+  })
+  return list
+})
+
+/** 鼠标位置换算到 viewBox 坐标，并取出当前缩放比（屏幕 px → viewBox 单位） */
+function locate(event: MouseEvent) {
+  const svg = svgRef.value
+  const ctm = svg?.getScreenCTM()
+  if (!svg || !ctm) return null
+  const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(ctm.inverse())
+  return { vx: p.x, vy: p.y, scale: Math.hypot(ctm.a, ctm.b) || 1 }
+}
+
+/** viewBox 坐标反算数学坐标 */
+function mathAt(vx: number, vy: number): FigureVec {
+  const b = box.value
+  return [
+    b.xMin + ((vx - PAD) / (W - PAD * 2)) * b.w,
+    b.yMin + ((H - PAD - vy) / (H - PAD * 2)) * b.h,
+  ]
+}
+
+/** 点到线段的距离与投影参数（0~1） */
+function distToSegment(vx: number, vy: number, a: [number, number], b: [number, number]) {
+  const dx = b[0] - a[0]
+  const dy = b[1] - a[1]
+  const len2 = dx * dx + dy * dy || 1
+  const t = Math.min(1, Math.max(0, ((vx - a[0]) * dx + (vy - a[1]) * dy) / len2))
+  return { d: Math.hypot(vx - (a[0] + dx * t), vy - (a[1] + dy * t)), t }
+}
+
+/** 最近的吸附点（顶点 / 中点 / 已画点） */
+function pointHit(vx: number, vy: number, radius: number): FigureHit | null {
+  let nearest: SnapPoint | null = null
+  let nearestD = radius
+  for (const target of snapPoints.value) {
+    const [x, y] = pt(target.at)
+    const d = Math.hypot(x - vx, y - vy)
+    if (d <= nearestD) {
+      nearestD = d
+      nearest = target
+    }
+  }
+  return nearest ? { at: nearest.at, snapped: nearest.kind, id: nearest.id } : null
+}
+
+/** 最近的一条线（题目线段 / 多边形边 / 考生自己画的线） */
+function lineHit(vx: number, vy: number, radius: number): FigureHit | null {
+  let nearest: SnapLine | null = null
+  let nearestD = radius
+  let nearestT = 0
+  for (const line of snapLines.value) {
+    const a = pt(line.from)
+    const b = pt(line.to)
+    const { d, t } = distToSegment(vx, vy, a, b)
+    if (d <= nearestD) {
+      nearestD = d
+      nearest = line
+      nearestT = t
+    }
+  }
+  if (!nearest) return null
+  return {
+    at: [
+      nearest.from[0] + (nearest.to[0] - nearest.from[0]) * nearestT,
+      nearest.from[1] + (nearest.to[1] - nearest.from[1]) * nearestT,
+    ],
+    snapped: 'segment',
+    id: nearest.id,
+    from: nearest.from,
+    to: nearest.to,
+  }
+}
+
+function hitTest(event: MouseEvent): FigureHit | null {
+  const loc = locate(event)
+  if (!loc) return null
+  const { vx, vy, scale } = loc
+  const pointR = SNAP_POINT_PX / scale
+  const lineR = SNAP_LINE_PX / scale
+  // 取中点 / 高亮只关心「线」：先命中线，别被已有顶点或中点抢走
+  const lineFirst = props.sketchTool === 'midpoint' || props.sketchTool === 'highlight'
+
+  if (lineFirst) {
+    const line = lineHit(vx, vy, lineR)
+    if (line) return line
+  }
+  const point = pointHit(vx, vy, pointR)
+  if (point) return point
+  if (!lineFirst) {
+    const line = lineHit(vx, vy, lineR)
+    if (line) return line
+  }
+  return { at: mathAt(vx, vy), snapped: null }
+}
+
+function onSketchClick(event: MouseEvent) {
+  if (!props.sketchTool) return
+  const payload = hitTest(event)
+  if (payload) emit('hit', payload)
+}
+
+function onSketchMove(event: MouseEvent) {
+  if (!props.sketchTool) return
+  emit('hover', hitTest(event))
+}
+
+function onSketchLeave() {
+  if (props.sketchTool) emit('hover', null)
+}
+
+/* ---------------- 考生作图：渲染 ---------------- */
+type SketchSegment = SketchItem & { from: FigureVec; to: FigureVec }
+const hasEnds = (item: SketchItem): item is SketchSegment => Boolean(item.from && item.to)
+
+const sketchHighlights = computed(() => props.sketch.filter((item) => item.kind === 'highlight').filter(hasEnds))
+const sketchLines = computed(() => props.sketch.filter((item) => item.kind === 'line').filter(hasEnds))
+const sketchPoints = computed(() => props.sketch.filter((item) => item.kind === 'point'))
+
+function sketchPointAt(item: SketchItem): FigureVec {
+  return item.at ?? [0, 0]
+}
+
+/** 预览线：画线时从已落点到鼠标位置 */
+const previewLine = computed(() => {
+  if (props.sketchTool !== 'line' || !props.sketchPending || !props.sketchHover) return null
+  const a = pt(props.sketchPending)
+  const b = pt(props.sketchHover)
+  return { x1: a[0], y1: a[1], x2: b[0], y2: b[1] }
+})
 
 /* ---------------- 区域 ---------------- */
 function regionGeom(r: FigureRegionSpec) {
@@ -383,7 +599,7 @@ function pointsAttr(list: FigureVec[]) {
 
 <template>
   <figure class="qf">
-    <svg :viewBox="`0 0 ${W} ${H}`" role="img" :aria-label="spec.caption || '题目图形'">
+    <svg ref="svgRef" :viewBox="`0 0 ${W} ${H}`" role="img" :aria-label="spec.caption || '题目图形'">
       <defs>
         <marker
           id="qf-arrow"
@@ -700,6 +916,111 @@ function pointsAttr(list: FigureVec[]) {
           {{ el.text }}
         </text>
       </g>
+
+      <!-- 11. 考生作图：灰色系，不参与分步播放，切步骤不会被清掉 -->
+      <g v-if="sketch.length || sketchPending || sketchHover" class="sketch">
+        <!-- 画线预览（已落点 → 鼠标） -->
+        <line
+          v-if="previewLine"
+          :x1="previewLine.x1"
+          :y1="previewLine.y1"
+          :x2="previewLine.x2"
+          :y2="previewLine.y2"
+          stroke="#8a93a3"
+          stroke-width="1.4"
+          stroke-dasharray="4 4"
+          opacity="0.75"
+        />
+        <!-- 考生给已有线段加的高亮（灰色宽带，蓝色只留给自动高亮） -->
+        <line
+          v-for="item in sketchHighlights"
+          :key="item.id"
+          :x1="pt(item.from)[0]"
+          :y1="pt(item.from)[1]"
+          :x2="pt(item.to)[0]"
+          :y2="pt(item.to)[1]"
+          stroke="#b9c0cf"
+          stroke-width="10"
+          stroke-linecap="round"
+          opacity="0.55"
+        />
+        <!-- 考生自己连的线（灰色虚线，与题目给的实线、自动演示的蓝色虚线都区分开） -->
+        <line
+          v-for="item in sketchLines"
+          :key="item.id"
+          :x1="pt(item.from)[0]"
+          :y1="pt(item.from)[1]"
+          :x2="pt(item.to)[0]"
+          :y2="pt(item.to)[1]"
+          stroke="#8a93a3"
+          stroke-width="1.5"
+          stroke-dasharray="5 4"
+          stroke-linecap="round"
+        />
+        <!-- 考生标的点 / 取的中点 -->
+        <g v-for="item in sketchPoints" :key="item.id">
+          <template v-if="item.midOf">
+            <path
+              :d="midTicks(item.midOf[0], item.midOf[1])[0]"
+              fill="none"
+              stroke="#8a93a3"
+              stroke-width="1.5"
+              stroke-linecap="round"
+            />
+            <path
+              :d="midTicks(item.midOf[0], item.midOf[1])[1]"
+              fill="none"
+              stroke="#8a93a3"
+              stroke-width="1.5"
+              stroke-linecap="round"
+            />
+          </template>
+          <circle
+            :cx="pt(sketchPointAt(item))[0]"
+            :cy="pt(sketchPointAt(item))[1]"
+            r="4"
+            fill="#fff"
+            stroke="#8a93a3"
+            stroke-width="1.6"
+          />
+        </g>
+        <!-- 画线的第一个落点 -->
+        <circle
+          v-if="sketchPending"
+          :cx="pt(sketchPending)[0]"
+          :cy="pt(sketchPending)[1]"
+          r="5.5"
+          fill="none"
+          stroke="#8a93a3"
+          stroke-width="1.6"
+          stroke-dasharray="3 3"
+        />
+        <!-- 悬停可落点提示 -->
+        <circle
+          v-if="sketchHover && sketchTool"
+          :cx="pt(sketchHover)[0]"
+          :cy="pt(sketchHover)[1]"
+          r="7"
+          fill="none"
+          stroke="#8a93a3"
+          stroke-width="1.2"
+          opacity="0.65"
+        />
+      </g>
+
+      <!-- 12. 作图热区：只在开启工具时存在，不挡演示操作 -->
+      <rect
+        v-if="sketchTool"
+        class="qf__hit"
+        x="0"
+        y="0"
+        :width="W"
+        :height="H"
+        fill="transparent"
+        @click="onSketchClick"
+        @mousemove="onSketchMove"
+        @mouseleave="onSketchLeave"
+      />
     </svg>
 
     <figcaption class="qf__cap">
@@ -778,6 +1099,15 @@ function pointsAttr(list: FigureVec[]) {
   font-size: 12.5px;
   fill: var(--ink-2);
   font-family: var(--font);
+}
+
+/* 作图内容本身不接收鼠标事件，全部交给最后一层热区 */
+.sketch {
+  pointer-events: none;
+}
+
+.qf__hit {
+  cursor: crosshair;
 }
 
 .lbl--soft {
