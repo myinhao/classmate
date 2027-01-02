@@ -41,10 +41,6 @@ const isoThreeLines: WorkbenchQuestion = {
     spec: {
       viewBox: { xMin: -1.8, yMin: -0.9, xMax: 7.8, yMax: 4.7 },
       aspect: 'equal',
-      legend: [
-        { text: '已知', color: '#344054' },
-        { text: '辅助线', color: FACE_ORANGE },
-      ],
       elements: [
         {
           id: 't-abc',
@@ -54,7 +50,7 @@ const isoThreeLines: WorkbenchQuestion = {
             [6, 0],
             [3, 4],
           ],
-          fill: 'rgba(63,91,255,0.07)',
+          fill: 'rgba(16,24,40,0.03)',
           color: '#344054',
         },
         { id: 's-bc', type: 'segment', from: [0, 0], to: [6, 0], label: '6', labelOffset: [-1.7, -0.44] },
@@ -63,20 +59,20 @@ const isoThreeLines: WorkbenchQuestion = {
         { id: 'p-a', type: 'point', at: [3, 4], label: 'A', labelOffset: [-0.3, 0.3] },
         { id: 'p-b', type: 'point', at: [0, 0], label: 'B', labelOffset: [-0.48, -0.14] },
         { id: 'p-c', type: 'point', at: [6, 0], label: 'C', labelOffset: [0.36, -0.14] },
-        /* 第 2 步：两个底角弧线（同一个半径 = 两角相等） */
-        { id: 'a-b', type: 'angle', vertex: [0, 0], from: [3, 4], to: [6, 0], radius: 0.9, color: '#3f5bff' },
-        { id: 'a-c', type: 'angle', vertex: [6, 0], from: [3, 4], to: [0, 0], radius: 0.9, color: '#3f5bff' },
+        /* 第 2 步：两个底角弧线（同一个半径 = 两角相等，用中性灰，不与强调色抢视线） */
+        { id: 'a-b', type: 'angle', vertex: [0, 0], from: [3, 4], to: [6, 0], radius: 0.9, color: '#98a2b3' },
+        { id: 'a-c', type: 'angle', vertex: [6, 0], from: [3, 4], to: [0, 0], radius: 0.9, color: '#98a2b3' },
         /* 第 3 步：中点记号 + 辅助线 AD */
-        { id: 'm-d', type: 'midpoint', from: [0, 0], to: [6, 0], label: 'D', labelOffset: [0.3, -0.46], color: FACE_ORANGE },
-        { id: 's-ad', type: 'segment', from: [3, 4], to: [3, 0], dashed: true, color: FACE_ORANGE },
+        { id: 'm-d', type: 'midpoint', from: [0, 0], to: [6, 0], label: 'D', labelOffset: [0.3, -0.46], color: FACE_BLUE },
+        { id: 's-ad', type: 'segment', from: [3, 4], to: [3, 0], dashed: true, color: FACE_BLUE },
         /* 第 4 步：底边两段的高亮覆盖线，逐段出现 */
-        { id: 'h-bd', type: 'segment', from: [0, 0], to: [3, 0], color: FACE_ORANGE, width: 3.4 },
-        { id: 'h-dc', type: 'segment', from: [3, 0], to: [6, 0], color: FACE_ORANGE, width: 3.4 },
+        { id: 'h-bd', type: 'segment', from: [0, 0], to: [3, 0], color: FACE_BLUE, width: 3.4 },
+        { id: 'h-dc', type: 'segment', from: [3, 0], to: [6, 0], color: FACE_BLUE, width: 3.4 },
         /* 第 5 步：直角符号 */
-        { id: 'a-right', type: 'angle', vertex: [3, 0], from: [3, 4], to: [6, 0], right: true, radius: 0.5, color: FACE_ORANGE },
+        { id: 'a-right', type: 'angle', vertex: [3, 0], from: [3, 4], to: [6, 0], right: true, radius: 0.5, color: FACE_BLUE },
         /* 第 6 步：顶角被平分（两条等半径弧线） */
-        { id: 'a-bad', type: 'angle', vertex: [3, 4], from: [0, 0], to: [3, 0], radius: 1, color: FACE_ORANGE },
-        { id: 'a-cad', type: 'angle', vertex: [3, 4], from: [3, 0], to: [6, 0], radius: 1, color: FACE_ORANGE },
+        { id: 'a-bad', type: 'angle', vertex: [3, 4], from: [0, 0], to: [3, 0], radius: 1, color: FACE_BLUE },
+        { id: 'a-cad', type: 'angle', vertex: [3, 4], from: [3, 0], to: [6, 0], radius: 1, color: FACE_BLUE },
       ],
       build: [
         {
@@ -441,8 +437,8 @@ export const workbenchQuestions: WorkbenchQuestion[] = [
 ]
 
 /**
- * 对话里的「步骤号 + 公式」列表：只有分步生长型题图才有，
- * 数据来自 figure.build，与左侧步骤一一对应。
+ * 解题区右侧的「步骤号 + 公式」列表：只有分步生长型题图才有，
+ * 公式取自 figure.build（与图上的生长脚本同一份数据）。
  */
 export function stepFormulasOf(question: WorkbenchQuestion) {
   if (question.model.kind !== '2d') return undefined
@@ -454,45 +450,3 @@ export function stepFormulasOf(question: WorkbenchQuestion) {
   }))
 }
 
-export function findWorkbenchQuestion(id: string | null | undefined) {
-  if (!id) return workbenchQuestions[0]
-  return workbenchQuestions.find((item) => item.id === id) ?? workbenchQuestions[0]
-}
-
-/**
- * 模拟 Agent 的「题干 → 题型」识别：按关键词命中次数打分。
- * 真实环境这一步由大模型完成，前端只消费它返回的 category / steps / model。
- */
-export function matchWorkbenchQuestion(input: string) {
-  const text = input.trim()
-  if (!text) return { question: workbenchQuestions[0], matched: false }
-
-  let best = workbenchQuestions[0]
-  let bestScore = 0
-  workbenchQuestions.forEach((question) => {
-    const score = question.keywords.reduce((sum, word) => (text.includes(word) ? sum + 1 : sum), 0)
-    if (score > bestScore) {
-      best = question
-      bestScore = score
-    }
-  })
-
-  if (bestScore === 0) {
-    // 没有命中关键词时按题型兜底：立体 → 三棱锥体积，函数 → 二次函数，其余 → 平面几何
-    if (/体|棱|面|空间|立方|球|柱|锥/.test(text)) best = pyramidVolume
-    else if (/函数|图象|坐标|最值|方程/.test(text)) best = quadraticVertex
-    else best = isoTriangle
-  }
-
-  return { question: best, matched: bestScore > 0 }
-}
-
-/** 构造 Agent 的解题回复（纯文本模板，支持 $...$ 公式） */
-export function buildAgentStepsMessage(question: WorkbenchQuestion) {
-  // 分步生长题：正文留空，对话里只由 stepFormulas 列出步骤号与公式
-  if (stepFormulasOf(question)) return ''
-  return [
-    `已建模：${question.category} · ${question.title}。`,
-    `答案：${question.answer}`,
-  ].join('\n\n')
-}

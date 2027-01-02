@@ -162,11 +162,6 @@ function segLen(el: FigureSegmentSpec) {
   return Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
 }
 
-const stepLabel = computed(() => {
-  if (!build.value || props.activeStep < 0) return ''
-  return build.value[props.activeStep]?.label || props.activeTitle
-})
-
 /* ---------------- 分步高亮 ---------------- */
 const activeIds = computed(() => {
   const fromBuild = build.value?.[props.activeStep]?.highlight
@@ -710,13 +705,9 @@ function pointsAttr(list: FigureVec[]) {
     <figcaption class="qf__cap">
       <span v-if="spec.caption">{{ spec.caption }}</span>
       <span v-if="build && activeStep >= 0" class="qf__step">
-        <span class="qf__dot"></span>
-        {{ activeStep + 1 }} / {{ build.length }} · {{ stepLabel }}
+        第 {{ activeStep + 1 }} 步 / 共 {{ build.length }} 步
       </span>
-      <span v-else-if="activeTitle" class="qf__step">
-        <span class="qf__dot"></span>
-        {{ activeTitle }}
-      </span>
+      <span v-else-if="activeTitle" class="qf__step">{{ activeTitle }}</span>
       <span v-else class="qf__hint">图形随步骤联动</span>
     </figcaption>
 
@@ -730,6 +721,9 @@ function pointsAttr(list: FigureVec[]) {
 
 <style scoped>
 .qf {
+  /* 强调色可按页面覆盖（工作台统一为品牌蓝），默认沿用橙色辅助线色 */
+  --qf-accent: #ff8a3d;
+  --qf-accent-weak: rgba(255, 138, 61, 0.6);
   margin: 0;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -755,7 +749,7 @@ function pointsAttr(list: FigureVec[]) {
   opacity: 0.5;
 }
 
-/* 当前步高亮：橙色描边脉冲，视线自然落到本步线段/角上 */
+/* 当前步高亮：强调色描边脉冲，视线自然落到本步线段/角上 */
 .el.is-active {
   animation: qf-pulse 1.6s ease-in-out infinite;
 }
@@ -763,10 +757,10 @@ function pointsAttr(list: FigureVec[]) {
 @keyframes qf-pulse {
   0%,
   100% {
-    filter: drop-shadow(0 0 1px rgba(255, 138, 61, 0.45));
+    filter: drop-shadow(0 0 1px var(--qf-accent-weak));
   }
   50% {
-    filter: drop-shadow(0 0 7px rgba(255, 138, 61, 0.75));
+    filter: drop-shadow(0 0 7px var(--qf-accent-weak));
   }
 }
 
@@ -776,7 +770,7 @@ function pointsAttr(list: FigureVec[]) {
   }
   .el.is-active {
     animation: none;
-    filter: drop-shadow(0 0 3px rgba(255, 138, 61, 0.55));
+    filter: drop-shadow(0 0 3px var(--qf-accent-weak));
   }
 }
 
@@ -818,15 +812,8 @@ function pointsAttr(list: FigureVec[]) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--accent);
+  color: var(--qf-accent);
   font-weight: 700;
-}
-
-.qf__dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
 }
 
 .qf__hint {

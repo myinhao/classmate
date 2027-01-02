@@ -18,7 +18,7 @@ const navs = [
   { to: '/practice', label: '刷题', match: (path: string) => path.startsWith('/practice') || path.startsWith('/question') },
   { to: '/search', label: 'Agent 搜题', match: (path: string) => path.startsWith('/search') },
   { to: '/review', label: '复习', match: (path: string) => path.startsWith('/review') },
-  { to: '/about', label: 'demo 说明', match: (path: string) => path.startsWith('/about') },
+  { to: '/about', label: '说明', match: (path: string) => path.startsWith('/about') },
 ]
 
 const activeLabel = computed(() => navs.find((nav) => nav.match(route.path))?.label ?? '首页')
@@ -65,7 +65,7 @@ const activeLabel = computed(() => navs.find((nav) => nav.match(route.path))?.la
 
     <footer class="app-footer">
       <div class="app-footer__inner">
-        <span>classmate · 前端演示版本（全 mock 数据，未接后端与真实 OCR）</span>
+        <span>classmate · 示例内容（未连接后端与真实 OCR）</span>
         <span>教材：{{ textbookMeta.publisher }} ｜ 地区：{{ textbookMeta.region }} ｜ Apache-2.0</span>
       </div>
     </footer>

@@ -420,24 +420,6 @@ export interface WorkbenchQuestion {
   capability: string
 }
 
-/** 工作台对话消息 */
-export interface WorkbenchMessage {
-  id: string
-  role: 'user' | 'agent'
-  /** 支持行内 $...$ 公式与 \n 换行 */
-  text: string
-  time: string
-  /** Agent 消息附带的标签 */
-  tags?: string[]
-  /** 演示提示（说明该回复来自预置模板） */
-  demo?: string
-  /**
-   * 分步公式列（分步生长类题解使用）：与左侧步骤下标对齐，
-   * 对话里只列「步骤号 + 公式」，当前步自动高亮，可点击跳转。
-   */
-  stepFormulas?: { label: string; tex: string }[]
-}
-
 export interface ManimClip {
   id: string
   title: string
