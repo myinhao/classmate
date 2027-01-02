@@ -192,9 +192,24 @@ export interface FigureSegmentSpec extends FigureElementBase {
   dashed?: boolean
   arrow?: boolean
   color?: string
+  /** 线宽（px），缺省 1.8；高亮覆盖线可用 3~4 */
+  width?: number
   /** 线段中点标注，例如边长 6 */
   label?: string
   labelOffset?: FigureVec
+}
+
+/**
+ * 中点标记：取两点连线的中点画点，并在两半各画一条等分小刻线。
+ * 几何作图里「中点」的标准记号，比一个孤立的点更能说明 BD = DC。
+ */
+export interface FigureMidpointSpec extends FigureElementBase {
+  type: 'midpoint'
+  from: FigureVec
+  to: FigureVec
+  label?: string
+  labelOffset?: FigureVec
+  color?: string
 }
 
 /** 角（弧线标记），right: true 画直角符号 */
@@ -261,12 +276,30 @@ export type FigureElement =
   | FigureAxesSpec
   | FigureFunctionSpec
   | FigurePointSpec
+  | FigureMidpointSpec
   | FigureSegmentSpec
   | FigureAngleSpec
   | FigurePolygonSpec
   | FigureCircleSpec
   | FigureLabelSpec
   | FigureRegionSpec
+
+/**
+ * 分步构建脚本：一项对应题目的一步讲解（下标与 Question.steps 对齐）。
+ * 提供 build 后，题图进入「分步生长」模式：
+ * 未出现在任何 reveal 里的元素视为题目原图，从第一步起就显示；
+ * 出现在 reveal 里的元素，在其所属步骤之前不渲染，切换到该步时才生长出来。
+ */
+export interface FigureBuildStep {
+  /** 本步新生长出来的元素 id，数组顺序即出现顺序（逐个错峰动画） */
+  reveal?: string[]
+  /** 本步要高亮（脉冲）的元素 id；提供 build 后覆盖 stepHighlights */
+  highlight?: string[]
+  /** 本步唯一一条公式或结论（KaTeX 源码，不带 $），例如 \therefore AD\perp BC */
+  tex?: string
+  /** 步骤短标签（2~8 字），用于图注与对话步骤号 */
+  label?: string
+}
 
 /** 题目图形描述 */
 export interface QuestionFigure {
@@ -281,6 +314,8 @@ export interface QuestionFigure {
   elements: FigureElement[]
   /** 与 Question.steps 下标对齐：该步需要高亮的元素 id */
   stepHighlights?: string[][]
+  /** 分步构建脚本；提供后按步生长元素，适合几何证明类题目 */
+  build?: FigureBuildStep[]
   caption?: string
   legend?: { text: string; color: string }[]
 }
@@ -396,6 +431,11 @@ export interface WorkbenchMessage {
   tags?: string[]
   /** 演示提示（说明该回复来自预置模板） */
   demo?: string
+  /**
+   * 分步公式列（分步生长类题解使用）：与左侧步骤下标对齐，
+   * 对话里只列「步骤号 + 公式」，当前步自动高亮，可点击跳转。
+   */
+  stepFormulas?: { label: string; tex: string }[]
 }
 
 export interface ManimClip {

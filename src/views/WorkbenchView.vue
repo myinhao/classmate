@@ -7,6 +7,7 @@ import type { WorkbenchMessage, WorkbenchQuestion } from '@/services/types'
 import {
   buildAgentStepsMessage,
   matchWorkbenchQuestion,
+  stepFormulasOf,
   workbenchQuestions,
 } from '@/mock/workbench'
 
@@ -15,6 +16,8 @@ import {
  *
  * 布局：左侧 Agent 展示区（题解 + 解题模型），右侧 Agent 对话，中间分界线可左右拖动。
  * 建模：立体几何 → SolidFigure（Three.js，声明式 JSON）；平面几何 / 函数 → QuestionFigure（SVG）。
+ * 分步生长：题图带 figure.build 时，切换步骤会让元素逐步长出来（可上一步/下一步/自动播放），
+ * 右侧对话只列「步骤号 + 公式」并跟随当前步高亮。
  * 真实环境里「题干 → 题解 + 模型 JSON」由 Agent 生成，本页只负责渲染、联动与交互。
  */
 
@@ -33,6 +36,9 @@ const shell = ref<HTMLElement | null>(null)
 const difficultyText = computed(() => ['', '基础', '中档', '压轴'][current.value.difficulty])
 const steps = computed(() => current.value.steps)
 const modelKindLabel = computed(() => (current.value.model.kind === '3d' ? 'Three.js 3D 模型' : 'SVG 2D 模型'))
+/** 当前题目是否为分步生长型（题图带 build 脚本） */
+const hasBuild = computed(() => current.value.model.kind === '2d' && !!current.value.model.spec.build?.length)
+const playing = ref(false)
 const shownStem = computed(() => typedStem.value || current.value.stem)
 const stepTitle = computed(() => {
   const step = steps.value[activeStep.value]
@@ -40,6 +46,10 @@ const stepTitle = computed(() => {
 })
 
 let replyTimer = 0
+let playTimer = 0
+
+/** 自动播放的每步停留时长（毫秒），比单个元素的生长动画更长，保证看得清 */
+const PLAY_INTERVAL = 2600
 
 function now() {
   return new Date().toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit' })
@@ -57,12 +67,20 @@ function pushMessage(message: Omit<WorkbenchMessage, 'id' | 'time'>) {
   scrollChat()
 }
 
+/** 只让当前题目的那条回复负责「步骤高亮」，切题时清掉旧列表 */
+function clearStepFormulas() {
+  messages.value.forEach((message) => {
+    message.stepFormulas = undefined
+  })
+}
+
 function welcome() {
   messages.value = []
   pushMessage({
     role: 'agent',
-    text: '发题目给我，左侧出题解与模型。',
+    text: '选一道题，左侧图形按步长出来。',
     tags: ['demo 模式', '全 mock 数据'],
+    stepFormulas: stepFormulasOf(current.value),
   })
 }
 
@@ -73,6 +91,7 @@ function applyQuestion(
 ) {
   if (pending.value) return
   pending.value = true
+  stopPlaying()
   const echo = options.echo
   pushMessage({ role: 'user', text: echo || question.stem })
   window.clearTimeout(replyTimer)
@@ -81,10 +100,12 @@ function applyQuestion(
     activeStep.value = 0
     typedStem.value = echo && echo !== question.stem ? echo : ''
     pending.value = false
+    clearStepFormulas()
     pushMessage({
       role: 'agent',
       text: buildAgentStepsMessage(question),
       tags: [question.category, question.model.kind === '3d' ? '3D 模型' : '2D 模型'],
+      stepFormulas: stepFormulasOf(question),
       demo:
         options.matched === false
           ? `未命中关键词，兜底模板「${question.title}」（演示）`
@@ -93,10 +114,6 @@ function applyQuestion(
             : undefined,
     })
     scrollActiveStep()
-    nextTick(() => {
-      const el = chatScroll.value
-      if (el) el.scrollTop = el.scrollHeight
-    })
   }, 620)
 }
 
@@ -123,6 +140,7 @@ function onComposerKeydown(event: KeyboardEvent) {
 
 function resetChat() {
   window.clearTimeout(replyTimer)
+  stopPlaying()
   pending.value = false
   draft.value = ''
   typedStem.value = ''
@@ -135,6 +153,43 @@ function goStep(index: number) {
   const max = steps.value.length - 1
   activeStep.value = Math.min(max, Math.max(0, index))
   scrollActiveStep()
+}
+
+/* ---------------- 自动播放（逐步生长，不一次性画完） ---------------- */
+function clearPlayTimer() {
+  window.clearTimeout(playTimer)
+  playTimer = 0
+}
+
+function stopPlaying() {
+  playing.value = false
+  clearPlayTimer()
+}
+
+function queueNext() {
+  clearPlayTimer()
+  if (!playing.value) return
+  playTimer = window.setTimeout(() => {
+    if (!playing.value) return
+    if (activeStep.value >= steps.value.length - 1) {
+      stopPlaying()
+      return
+    }
+    goStep(activeStep.value + 1)
+    queueNext()
+  }, PLAY_INTERVAL)
+}
+
+function togglePlay() {
+  if (playing.value) {
+    stopPlaying()
+    return
+  }
+  if (!steps.value.length) return
+  // 播完后再点播放，从头开始
+  if (activeStep.value >= steps.value.length - 1) goStep(0)
+  playing.value = true
+  queueNext()
 }
 
 function scrollActiveStep() {
@@ -212,6 +267,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.clearTimeout(replyTimer)
+  clearPlayTimer()
   window.removeEventListener('resize', onWindowResize)
 })
 </script>
@@ -267,7 +323,7 @@ onBeforeUnmount(() => {
               <div>
                 <h3 class="wb-model__title" :title="current.model.hint || current.capability">解题模型</h3>
               </div>
-              <span class="tag tag--gray">{{ current.capability.split(' · ')[0] }}</span>
+              <span class="tag tag--gray">{{ hasBuild ? '分步生长' : current.capability.split(' · ')[0] }}</span>
             </div>
             <SolidFigure
               v-if="current.model.kind === '3d'"
@@ -286,14 +342,26 @@ onBeforeUnmount(() => {
 
           <section class="card wb-steps">
             <div class="wb-steps__head">
-              <h3 class="wb-model__title">分步题解</h3>
+              <h3 class="wb-model__title" title="切换步骤时，左侧图形按 build.reveal 逐个生长；播放可自动走完所有步骤。">
+                分步题解
+              </h3>
               <div class="row" style="gap: 4px">
                 <button type="button" class="btn btn--ghost btn--sm" :disabled="activeStep === 0" @click="goStep(activeStep - 1)">
                   上一步
                 </button>
                 <button
                   type="button"
-                  class="btn btn--soft btn--sm"
+                  class="btn btn--soft btn--sm wb-play"
+                  :aria-pressed="playing"
+                  :disabled="!steps.length"
+                  @click="togglePlay"
+                >
+                  <span class="wb-play__icon" :class="{ 'wb-play__icon--pause': playing }"></span>
+                  {{ playing ? '暂停' : '播放' }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn--ghost btn--sm"
                   :disabled="activeStep >= steps.length - 1"
                   @click="goStep(activeStep + 1)"
                 >
@@ -316,7 +384,7 @@ onBeforeUnmount(() => {
                 <span class="wb-step__idx">{{ index + 1 }}</span>
                 <span class="wb-step__main">
                   <span class="wb-step__title">{{ step.title.replace(/^第 \d+ 步：/, '') }}</span>
-                  <span class="wb-step__body"><MathText :text="step.body" /></span>
+                  <span v-if="step.body" class="wb-step__body"><MathText :text="step.body" /></span>
                   <span v-if="step.tex" class="wb-step__tex"><MathText :text="`$${step.tex}$`" /></span>
                 </span>
               </button>
@@ -367,7 +435,22 @@ onBeforeUnmount(() => {
           <div v-for="message in messages" :key="message.id" class="wb-msg" :class="`wb-msg--${message.role}`">
             <span v-if="message.role === 'agent'" class="wb-avatar wb-avatar--sm">AI</span>
             <div class="wb-msg__bubble">
-              <div class="wb-msg__text"><MathText :text="message.text" /></div>
+              <div v-if="message.text" class="wb-msg__text"><MathText :text="message.text" /></div>
+              <!-- 分步生长题：对话只列步骤号 + 公式，当前步跟随左侧图形高亮 -->
+              <div v-if="message.stepFormulas" class="wb-formulas">
+                <button
+                  v-for="(formula, index) in message.stepFormulas"
+                  :key="formula.label + index"
+                  type="button"
+                  class="wb-formula"
+                  :class="{ 'wb-formula--now': activeStep === index, 'wb-formula--done': activeStep > index }"
+                  :aria-current="activeStep === index ? 'step' : undefined"
+                  @click="goStep(index)"
+                >
+                  <span class="wb-formula__idx">{{ index + 1 }}</span>
+                  <span class="wb-formula__tex"><MathText :text="`$${formula.tex}$`" /></span>
+                </button>
+              </div>
               <p v-if="message.demo" class="wb-msg__demo">{{ message.demo }}</p>
               <div class="wb-msg__meta">
                 <span>{{ message.time }}</span>
@@ -579,6 +662,86 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 8px;
   padding-right: 4px;
+}
+
+/* 播放/暂停：图标为主，文字只占两个字 */
+.wb-play {
+  gap: 5px;
+}
+
+.wb-play__icon {
+  width: 0;
+  height: 0;
+  border-left: 6px solid currentColor;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+}
+
+.wb-play__icon--pause {
+  width: 7px;
+  height: 8px;
+  border: 0;
+  background: linear-gradient(90deg, currentColor 0 35%, transparent 35% 65%, currentColor 65% 100%);
+}
+
+/* 对话里的「步骤号 + 公式」列表 */
+.wb-formulas {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wb-formula {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 4px 7px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.wb-formula:hover {
+  background: #f7f8ff;
+}
+
+.wb-formula__idx {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #f2f4f7;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.wb-formula--done .wb-formula__idx {
+  background: var(--success-soft);
+  color: #087443;
+}
+
+.wb-formula--now {
+  background: var(--brand-soft);
+  border-color: #b9c4ff;
+}
+
+.wb-formula--now .wb-formula__idx {
+  background: var(--brand);
+  color: #fff;
+}
+
+.wb-formula__tex {
+  font-size: 12.5px;
+  line-height: 1.5;
 }
 
 .wb-step {

@@ -160,6 +160,7 @@ bash manim/render.sh
 | `aspect` | `'equal' \| 'stretch'` | `equal`（默认）横纵等比例，保证圆、直角不变形；函数图象用 `stretch` 横向铺满 |
 | `elements` | `FigureElement[]` | 图形元素列表，顺序不影响层级（渲染器按类型分层绘制） |
 | `stepHighlights` | `string[][]` | 与 `steps` 下标对齐，列出该步要高亮的元素 id |
+| `build` | `FigureBuildStep[]` | 分步生长脚本（可选）。提供后按步揭示/高亮元素，见下文「分步生长」 |
 | `caption` | `string` | 图下方说明 |
 | `legend` | `{text,color}[]` | 图例 |
 
@@ -170,7 +171,8 @@ bash manim/render.sh
 | `axes` | `xRange` `yRange` `grid` `ticks` | 平面直角坐标系，自动取整刻度、网格与箭头 |
 | `function` | `kind:'linear'\|'quadratic'`、`linear:{a,b}`、`quadratic:{form:'general'\|'vertex',a,b,c,h,k}`、`domain` | 一次 / 二次函数图象 |
 | `point` | `at`、`label`、`labelOffset`、`hollow` | 点与字母标注 |
-| `segment` | `from` `to` `dashed` `arrow` `label` `labelOffset` | 线段；`dashed:true` 即辅助线 |
+| `midpoint` | `from` `to` `label` `labelOffset` | 中点：取两点中点画点，并在两半各画等分刻线（表示 BD = DC） |
+| `segment` | `from` `to` `dashed` `arrow` `width` `label` `labelOffset` | 线段；`dashed:true` 即辅助线，`width` 可加粗做高亮覆盖线 |
 | `angle` | `vertex` `from` `to` `radius` `right` `label` | 角的弧线标记，`right:true` 画直角符号 |
 | `polygon` | `points[]` `fill` `label` | 三角形、多边形、格子 |
 | `circle` | `center` `r` `fill` | 圆 |
@@ -197,7 +199,52 @@ bash manim/render.sh
 ### 分步联动
 
 `QuestionView.vue` 把 `visibleSteps - 1` 作为 `activeStep` 传给渲染器：命中的 id 高亮，其余元素降到 22% 透明度；
-图下方同时显示「正在高亮：第 N 步标题」。未开始讲解时不高亮、不淡化。
+图下方同时显示当前步。
+
+### 分步生长（`build`，几何证明演示）
+
+`stepHighlights` 只能「高亮已有元素」，几何证明还需要「图形一步步长出来」。给 `figure` 加 `build` 后，
+渲染器进入分步生长模式（实现见 `QuestionFigure.vue`）：
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `build[i].reveal` | `string[]` | 第 i 步新生长出来的元素 id，数组顺序即出现顺序（逐个错峰约 130ms） |
+| `build[i].highlight` | `string[]` | 第 i 步脉冲高亮的元素 id；存在 `build` 时覆盖 `stepHighlights` |
+| `build[i].tex` | `string` | 第 i 步唯一一条公式/结论（KaTeX 源码，不带 `$`），对话里只显示它 |
+| `build[i].label` | `string` | 步骤短标签（2~8 字），用于图注「3 / 6 · 作中线」与对话步骤号 |
+
+规则与动画：
+
+- 未在任何 `reveal` 里出现的元素视为题目原图，从第 1 步起就显示；出现在 `reveal` 里的元素在所属步骤之前**不渲染**，切到该步才生长。
+- 线段生长：为每条线段生成一个 `<mask>`，遮罩内白色描边用 `stroke-dashoffset` 从「整段长度 → 0」推进，
+  于是实线与虚线都能从起点「画」到终点，且虚线自身的 dash 样式不变。
+- 点 / 中点：半径由 0.4 倍放大到 1 倍并淡入；角、标注、区域、多边形、函数曲线按透明度淡入。
+- 高亮：命中 `highlight` 的元素加 `.is-active` 做橙色描边脉冲；其余元素退到 50% 透明度（`stepHighlights` 模式下仍为 22%）。
+- 尊重系统「减少动态效果」：`prefers-reduced-motion: reduce` 时直接显示最终形态；也可用 `:animate="false"` 关闭动画。
+
+示例（`wb-iso-bisect` 的骨架，辅助线在第 3 步出现）：
+
+```json
+{
+  "viewBox": { "xMin": -1.8, "yMin": -0.9, "xMax": 7.8, "yMax": 4.7 },
+  "aspect": "equal",
+  "elements": [
+    { "id": "s-ab", "type": "segment", "from": [0, 0], "to": [3, 4], "label": "5" },
+    { "id": "s-bc", "type": "segment", "from": [0, 0], "to": [6, 0], "label": "6" },
+    { "id": "m-d", "type": "midpoint", "from": [0, 0], "to": [6, 0], "label": "D" },
+    { "id": "s-ad", "type": "segment", "from": [3, 4], "to": [3, 0], "dashed": true, "color": "#ff8a3d" },
+    { "id": "a-right", "type": "angle", "vertex": [3, 0], "from": [3, 4], "to": [6, 0], "right": true }
+  ],
+  "build": [
+    { "label": "原图", "reveal": [], "highlight": ["s-ab", "s-bc"], "tex": "AB=AC=5,\\ BC=6" },
+    { "label": "作中线", "reveal": ["m-d", "s-ad"], "highlight": ["m-d", "s-ad"], "tex": "BD=DC=\\dfrac{1}{2}BC=3" },
+    { "label": "出现直角", "reveal": ["a-right"], "highlight": ["a-right", "s-ad"], "tex": "\\angle ADB=90^\\circ" }
+  ]
+}
+```
+
+`build` 长度应与 `steps` 一致；`build[i].tex` 与 `steps[i].tex` 是同一结论的两处落点（图形区与步骤列表），
+真实环境可由同一份题解下发，避免手写两遍。
 
 ### 由 Agent 生成这份描述（后续接入方式）
 
@@ -223,6 +270,7 @@ bash manim/render.sh
 
 | 题目 | 题型 | 模型 |
 | --- | --- | --- |
+| 等腰 $\triangle ABC$（$AB=AC=5$，$BC=6$，$D$ 为 $BC$ 中点）求证 $AD\perp BC$ | 平面几何 | 2D：题图带 `build`，按步生长（默认打开的那道演示题） |
 | 正方体 $ABCD-A_1B_1C_1D_1$ 棱长 2，求截面 $A_1BD$ 面积 | 立体几何 | 3D：12 条棱 + 8 个顶点 + 截面 `face` 高亮 |
 | 三棱锥 $P-ABC$ 中 $PA\perp$ 底面，求体积 | 立体几何 | 3D：底面与高线分开描述，便于按步高亮 |
 | 等腰 $\triangle ABC$（$AB=AC=5$，$BC=6$）求高 | 平面几何 | 2D：复用题图 `QuestionFigure` |
@@ -231,6 +279,22 @@ bash manim/render.sh
 对话里可以直接输入题干：`matchWorkbenchQuestion` 按关键词打分匹配到最接近的预置模板
 （演示行为，页面会标注「题解与模型来自该模板」）。切换题目后左侧模型重建立即生效，
 点题解任一步骤会联动模型高亮；3D 模型支持拖拽旋转、滚轮缩放、双击复位、自动旋转与视角重置。
+
+### 分步动态演示（第一道预置题）
+
+打开 `/#/workbench` 即是这道题，完整流程 6 步：
+
+| 步 | 图形变化（`build.reveal`） | 公式（`build.tex`） |
+| --- | --- | --- |
+| 1 | 题目原图 $\triangle ABC$ | $AB=AC=5,\ BC=6$ |
+| 2 | 两个底角弧线生长 | $\because AB=AC\ \therefore\angle B=\angle C$ |
+| 3 | 中点点 D（含等分刻线）+ 虚线辅助线 AD 生长 | $BD=DC=\dfrac{1}{2}BC=3$ |
+| 4 | 底边 BD、DC 两段橙色覆盖线逐段生长 | $\triangle ABD\cong\triangle ACD$ |
+| 5 | 直角符号出现 | $\angle ADB=\angle ADC=90^\circ$ |
+| 6 | 顶角被平分的两条等半径弧线 | $\therefore AD\perp BC$ |
+
+交互：`上一步 / 下一步 / 播放`（每步停留 2.6s，播到末步自动停），也可点右侧对话里的任一条公式跳步；
+左侧图注显示「3 / 6 · 作中线」，右侧对话只列「步骤号 + 公式」，当前步自动高亮，没有任何解释性长句。
 
 ### 三维模型描述格式
 
@@ -293,6 +357,10 @@ bash manim/render.sh
 - 题图覆盖本地题库的 13 道题（1 道纯比例题不绘图），OCR 识别与 Agent 生成题暂未带 `figure`，讲题页显示「本题无需绘图」。
 - 题图坐标是示意图，不保证与题干数值严格等比例（如平行线角度按示意绘制）。
 - 解题工作台为纯前端 mock：对话回复是模板话术，自由输入的题干只按关键词匹配到预置模板，不做真实推理。
+- 分步生长只覆盖线段生长与点/中点/角/标注的淡入放大：`polygon`、`circle`、函数曲线、`region` 目前按整块淡入，
+  没有逐点描绘或圆周生长的动画；元素也不能在步骤之间被「擦除」。
+- 生长动画依赖 `QuestionFigure` 的 `activeStep` 变化触发：直接刷新到某一步会从该步开始生长，不回放之前各步。
+- `build` 与 `steps` 需要人工保持等长，demo 里没有校验，也不支持从题干自动推导生长脚本。
 - 立体几何模型由手写 JSON 描述，不含自动几何求解；`SolidFigure` 支持顶点/棱/面/相机预设与分步高亮，
   暂不支持曲面、光影材质与剖切面动画。
 - 三维模型只用于工作台；其他页面的题图仍是 SVG，未替换。

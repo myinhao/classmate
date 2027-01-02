@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type {
   FigureAngleSpec,
   FigureAxesSpec,
@@ -7,6 +7,7 @@ import type {
   FigureElement,
   FigureFunctionSpec,
   FigureLabelSpec,
+  FigureMidpointSpec,
   FigurePointSpec,
   FigurePolygonSpec,
   FigureRegionSpec,
@@ -19,6 +20,9 @@ import type {
  * 题目题图渲染器（纯前端 SVG）。
  * 输入是题目的 figure 字段（见 services/types.ts 的 QuestionFigure），
  * 不做任何网络请求；分步讲解通过 activeStep 高亮对应元素的 id。
+ *
+ * 分步生长（figure.build）：按步骤揭示元素——线段用 stroke-dashoffset 遮罩生长，
+ * 点/中点淡入并放大，当前步高亮元素脉冲；未揭示的元素不渲染。
  */
 const props = withDefaults(
   defineProps<{
@@ -27,8 +31,10 @@ const props = withDefaults(
     activeStep?: number
     /** 当前步骤标题，用于图下方提示 */
     activeTitle?: string
+    /** 是否播放生长动画；关闭后（打印、截图）直接显示最终形态 */
+    animate?: boolean
   }>(),
-  { activeStep: -1, activeTitle: '' },
+  { activeStep: -1, activeTitle: '', animate: true },
 )
 
 const W = 640
@@ -66,12 +72,113 @@ function pt(p: FigureVec): [number, number] {
   return [sx(p[0]), sy(p[1])]
 }
 
+/* ---------------- 分步构建（生长脚本） ---------------- */
+const build = computed(() => (props.spec.build?.length ? props.spec.build : null))
+
+/** 元素首次出现的步骤下标；未在 build.reveal 中登记的按「题目原图」处理（-1） */
+const firstAppear = computed(() => {
+  const map = new Map<string, number>()
+  build.value?.forEach((step, index) => {
+    step.reveal?.forEach((id) => {
+      if (!map.has(id)) map.set(id, index)
+    })
+  })
+  return map
+})
+
+function appearStep(id: string) {
+  return firstAppear.value.get(id) ?? -1
+}
+
+/** 未到所属步骤的元素不渲染，避免提前泄露辅助线 */
+function isVisible(id: string) {
+  return !build.value || appearStep(id) <= props.activeStep
+}
+
+const visibleEl = (el: FigureElement) => isVisible(el.id)
+
+/** 单个元素的生长时长与错峰间隔（毫秒） */
+const NEW_DURATION = 460
+const NEW_STAGGER = 130
+/** 当前步动画已进行的毫秒数；动画结束后置为 Infinity 表示全部就位 */
+const elapsed = ref(Number.POSITIVE_INFINITY)
+let raf = 0
+
+const reducedMotion =
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    : false
+
+const easeOut = (t: number) => 1 - (1 - t) ** 3
+
+/** 元素在当前步骤的生长进度 0~1，按 reveal 顺序错峰 */
+function animP(id: string): number {
+  if (!build.value || !props.animate || reducedMotion) return 1
+  if (appearStep(id) !== props.activeStep) return 1
+  const order = Math.max(0, build.value[props.activeStep]?.reveal?.indexOf(id) ?? 0)
+  const t = (elapsed.value - order * NEW_STAGGER) / NEW_DURATION
+  return easeOut(Math.min(1, Math.max(0, t)))
+}
+
+/** 点、区域等非线段的淡入样式；动画结束后不写内联 opacity，避免覆盖高亮淡化 */
+function revealStyle(id: string) {
+  const p = animP(id)
+  return p < 1 ? { opacity: p } : undefined
+}
+
+function stopAnim() {
+  if (raf) cancelAnimationFrame(raf)
+  raf = 0
+}
+
+function runAnim() {
+  stopAnim()
+  const reveal = build.value?.[props.activeStep]?.reveal ?? []
+  if (!build.value || !props.animate || reducedMotion || props.activeStep < 0 || !reveal.length) {
+    elapsed.value = Number.POSITIVE_INFINITY
+    return
+  }
+  const total = NEW_DURATION + NEW_STAGGER * (reveal.length - 1)
+  const start = performance.now()
+  elapsed.value = 0
+  const tick = (now: number) => {
+    const passed = now - start
+    elapsed.value = passed >= total ? Number.POSITIVE_INFINITY : passed
+    raf = passed >= total ? 0 : requestAnimationFrame(tick)
+  }
+  raf = requestAnimationFrame(tick)
+}
+
+watch(() => props.activeStep, runAnim, { immediate: true })
+onBeforeUnmount(stopAnim)
+
+/** 遮罩 id 前缀：同一页面可能出现多个题图 */
+const uid = `qf-${Math.random().toString(36).slice(2, 9)}`
+
+/** 线段在屏幕上的长度（px），用于 stroke-dashoffset 生长 */
+function segLen(el: FigureSegmentSpec) {
+  const a = pt(el.from)
+  const b = pt(el.to)
+  return Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+}
+
+const stepLabel = computed(() => {
+  if (!build.value || props.activeStep < 0) return ''
+  return build.value[props.activeStep]?.label || props.activeTitle
+})
+
 /* ---------------- 分步高亮 ---------------- */
-const activeIds = computed(() => new Set(props.spec.stepHighlights?.[props.activeStep] ?? []))
+const activeIds = computed(() => {
+  const fromBuild = build.value?.[props.activeStep]?.highlight
+  const ids = fromBuild ?? props.spec.stepHighlights?.[props.activeStep]
+  return new Set(ids ?? [])
+})
 
 function cls(el: FigureElement) {
   if (!activeIds.value.size) return ''
-  return activeIds.value.has(el.id) ? 'is-active' : 'is-dim'
+  if (activeIds.value.has(el.id)) return 'is-active'
+  // 分步生长时其余元素只是退到背景，最终结论仍能看清整幅图
+  return build.value ? 'is-dim is-dim--soft' : 'is-dim'
 }
 
 /* ---------------- 按类型分组（带类型收窄，模板里可直接访问字段） ---------------- */
@@ -83,18 +190,20 @@ const isPolygon = (el: FigureElement): el is FigurePolygonSpec => el.type === 'p
 const isSegment = (el: FigureElement): el is FigureSegmentSpec => el.type === 'segment'
 const isAngle = (el: FigureElement): el is FigureAngleSpec => el.type === 'angle'
 const isPoint = (el: FigureElement): el is FigurePointSpec => el.type === 'point'
+const isMidpoint = (el: FigureElement): el is FigureMidpointSpec => el.type === 'midpoint'
 const isLabel = (el: FigureElement): el is FigureLabelSpec => el.type === 'label'
 const isRegion = (el: FigureElement): el is FigureRegionSpec => el.type === 'region'
 
 const axesSpec = computed(() => elements.value.find(isAxes))
-const regions = computed(() => elements.value.filter(isRegion))
-const functions = computed(() => elements.value.filter(isFunction))
-const circles = computed(() => elements.value.filter(isCircle))
-const polygons = computed(() => elements.value.filter(isPolygon))
-const segments = computed(() => elements.value.filter(isSegment))
-const angles = computed(() => elements.value.filter(isAngle))
-const points = computed(() => elements.value.filter(isPoint))
-const labels = computed(() => elements.value.filter(isLabel))
+const regions = computed(() => elements.value.filter(isRegion).filter(visibleEl))
+const functions = computed(() => elements.value.filter(isFunction).filter(visibleEl))
+const circles = computed(() => elements.value.filter(isCircle).filter(visibleEl))
+const polygons = computed(() => elements.value.filter(isPolygon).filter(visibleEl))
+const segments = computed(() => elements.value.filter(isSegment).filter(visibleEl))
+const angles = computed(() => elements.value.filter(isAngle).filter(visibleEl))
+const points = computed(() => elements.value.filter(isPoint).filter(visibleEl))
+const midpoints = computed(() => elements.value.filter(isMidpoint).filter(visibleEl))
+const labels = computed(() => elements.value.filter(isLabel).filter(visibleEl))
 
 /* ---------------- 坐标系、网格与刻度 ---------------- */
 function niceStep(pxPerUnit: number, minPx: number, maxPx: number, span: number) {
@@ -211,6 +320,41 @@ function angleGeom(a: FigureAngleSpec): AngleGeom {
   }
 }
 
+/* ---------------- 中点标记 ---------------- */
+interface MidpointGeom {
+  cx: number
+  cy: number
+  tick1: string
+  tick2: string
+  label: FigureVec
+}
+
+function midpointGeom(el: FigureMidpointSpec): MidpointGeom {
+  const a = pt(el.from)
+  const b = pt(el.to)
+  const dx = b[0] - a[0]
+  const dy = b[1] - a[1]
+  const len = Math.hypot(dx, dy) || 1
+  // 屏幕坐标下的单位法向量，用于画等分刻线
+  const nx = (-dy / len) * 5
+  const ny = (dx / len) * 5
+  const tick = (ratio: number) => {
+    const x = a[0] + dx * ratio
+    const y = a[1] + dy * ratio
+    return `M${(x - nx).toFixed(1)} ${(y - ny).toFixed(1)} L${(x + nx).toFixed(1)} ${(y + ny).toFixed(1)}`
+  }
+  return {
+    cx: (a[0] + b[0]) / 2,
+    cy: (a[1] + b[1]) / 2,
+    tick1: tick(0.25),
+    tick2: tick(0.75),
+    label: [
+      (el.from[0] + el.to[0]) / 2 + (el.labelOffset?.[0] ?? 0),
+      (el.from[1] + el.to[1]) / 2 + (el.labelOffset?.[1] ?? 0),
+    ],
+  }
+}
+
 /* ---------------- 区域 ---------------- */
 function regionGeom(r: FigureRegionSpec) {
   const b = box.value
@@ -257,10 +401,35 @@ function pointsAttr(list: FigureVec[]) {
         >
           <path d="M0 0 L10 5 L0 10 z" fill="#98a2b3" />
         </marker>
+
+        <!-- 生长遮罩：白色描边用 stroke-dashoffset 从起点推到终点，
+             既能让实线「画」出来，也能保留虚线本身的 dash 样式 -->
+        <mask
+          v-for="el in build ? segments : []"
+          :key="`mask-${el.id}`"
+          :id="`${uid}-m-${el.id}`"
+          maskUnits="userSpaceOnUse"
+          x="0"
+          y="0"
+          :width="W"
+          :height="H"
+        >
+          <line
+            :x1="sx(el.from[0])"
+            :y1="sy(el.from[1])"
+            :x2="sx(el.to[0])"
+            :y2="sy(el.to[1])"
+            stroke="#fff"
+            :stroke-width="Math.max(14, (el.width ?? 1.8) + 10)"
+            stroke-linecap="round"
+            :stroke-dasharray="`${segLen(el)} ${segLen(el)}`"
+            :stroke-dashoffset="segLen(el) * (1 - animP(el.id))"
+          />
+        </mask>
       </defs>
 
       <!-- 1. 区域高亮（最底层） -->
-      <g v-for="el in regions" :key="el.id" class="el" :class="cls(el)">
+      <g v-for="el in regions" :key="el.id" class="el" :class="cls(el)" :style="revealStyle(el.id)">
         <polygon
           :points="pointsAttr(regionGeom(el).pts)"
           :fill="el.fill || 'rgba(63,91,255,0.10)'"
@@ -352,7 +521,7 @@ function pointsAttr(list: FigureVec[]) {
       </g>
 
       <!-- 3. 函数图像 -->
-      <g v-for="el in functions" :key="el.id" class="el" :class="cls(el)">
+      <g v-for="el in functions" :key="el.id" class="el" :class="cls(el)" :style="revealStyle(el.id)">
         <path
           :d="curvePath(el)"
           fill="none"
@@ -374,7 +543,7 @@ function pointsAttr(list: FigureVec[]) {
       </g>
 
       <!-- 4. 圆 -->
-      <g v-for="el in circles" :key="el.id" class="el" :class="cls(el)">
+      <g v-for="el in circles" :key="el.id" class="el" :class="cls(el)" :style="revealStyle(el.id)">
         <circle
           :cx="sx(el.center[0])"
           :cy="sy(el.center[1])"
@@ -395,7 +564,7 @@ function pointsAttr(list: FigureVec[]) {
       </g>
 
       <!-- 5. 多边形 -->
-      <g v-for="el in polygons" :key="el.id" class="el" :class="cls(el)">
+      <g v-for="el in polygons" :key="el.id" class="el" :class="cls(el)" :style="revealStyle(el.id)">
         <polygon
           :points="pointsAttr(el.points)"
           :fill="el.fill || 'none'"
@@ -415,7 +584,7 @@ function pointsAttr(list: FigureVec[]) {
         </text>
       </g>
 
-      <!-- 6. 线段与辅助线 -->
+      <!-- 6. 线段与辅助线（新增线段用遮罩 + stroke-dashoffset 生长） -->
       <g v-for="el in segments" :key="el.id" class="el" :class="cls(el)">
         <line
           :x1="sx(el.from[0])"
@@ -423,13 +592,14 @@ function pointsAttr(list: FigureVec[]) {
           :x2="sx(el.to[0])"
           :y2="sy(el.to[1])"
           :stroke="el.color || '#344054'"
-          stroke-width="1.8"
+          :stroke-width="el.width ?? 1.8"
           :stroke-dasharray="el.dashed ? '6 5' : undefined"
           :marker-end="el.arrow ? 'url(#qf-arrow)' : undefined"
+          :mask="build ? `url(#${uid}-m-${el.id})` : undefined"
           stroke-linecap="round"
         />
         <text
-          v-if="el.label"
+          v-if="el.label && animP(el.id) >= 1"
           :x="sx((el.from[0] + el.to[0]) / 2 + (el.labelOffset?.[0] ?? 0))"
           :y="sy((el.from[1] + el.to[1]) / 2 + (el.labelOffset?.[1] ?? 0.18))"
           class="lbl lbl--strong"
@@ -446,6 +616,7 @@ function pointsAttr(list: FigureVec[]) {
           fill="none"
           :stroke="el.color || 'var(--accent)'"
           stroke-width="1.6"
+          :opacity="animP(el.id)"
         />
         <text
           v-if="el.label"
@@ -453,32 +624,73 @@ function pointsAttr(list: FigureVec[]) {
           :y="sy(angleGeom(el).label[1]) + 4"
           class="lbl lbl--angle"
           text-anchor="middle"
+          :opacity="animP(el.id)"
         >
           {{ el.label }}
         </text>
       </g>
 
-      <!-- 8. 点 -->
+      <!-- 8. 中点标记（点 + 两半的等分刻线） -->
+      <g v-for="el in midpoints" :key="el.id" class="el" :class="cls(el)">
+        <path
+          :d="midpointGeom(el).tick1"
+          fill="none"
+          :stroke="el.color || '#ff8a3d'"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          :opacity="animP(el.id)"
+        />
+        <path
+          :d="midpointGeom(el).tick2"
+          fill="none"
+          :stroke="el.color || '#ff8a3d'"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          :opacity="animP(el.id)"
+        />
+        <circle
+          :cx="midpointGeom(el).cx"
+          :cy="midpointGeom(el).cy"
+          :r="4 * (0.4 + 0.6 * animP(el.id))"
+          fill="#fff"
+          :stroke="el.color || '#ff8a3d'"
+          stroke-width="1.8"
+          :opacity="0.35 + 0.65 * animP(el.id)"
+        />
+        <text
+          v-if="el.label"
+          :x="sx(midpointGeom(el).label[0])"
+          :y="sy(midpointGeom(el).label[1]) + 4"
+          class="lbl lbl--strong"
+          :opacity="animP(el.id)"
+        >
+          {{ el.label }}
+        </text>
+      </g>
+
+      <!-- 9. 点 -->
       <g v-for="el in points" :key="el.id" class="el" :class="cls(el)">
         <circle
           :cx="sx(el.at[0])"
           :cy="sy(el.at[1])"
-          r="4"
+          :r="4 * (0.4 + 0.6 * animP(el.id))"
           :fill="el.hollow ? '#fff' : el.color || 'var(--brand-deep)'"
           :stroke="el.color || 'var(--brand-deep)'"
           stroke-width="1.6"
+          :opacity="0.35 + 0.65 * animP(el.id)"
         />
         <text
           v-if="el.label"
           :x="sx(el.at[0] + (el.labelOffset?.[0] ?? 0))"
           :y="sy(el.at[1] + (el.labelOffset?.[1] ?? 0)) + 4"
           class="lbl lbl--strong"
+          :opacity="animP(el.id)"
         >
           {{ el.label }}
         </text>
       </g>
 
-      <!-- 9. 文字标注 -->
+      <!-- 10. 文字标注 -->
       <g v-for="el in labels" :key="el.id" class="el" :class="cls(el)">
         <text
           :x="sx(el.at[0])"
@@ -488,6 +700,7 @@ function pointsAttr(list: FigureVec[]) {
           :text-anchor="el.anchor || 'middle'"
           :font-size="el.size || 13"
           :fill="el.color || '#344054'"
+          :opacity="animP(el.id)"
         >
           {{ el.text }}
         </text>
@@ -496,11 +709,15 @@ function pointsAttr(list: FigureVec[]) {
 
     <figcaption class="qf__cap">
       <span v-if="spec.caption">{{ spec.caption }}</span>
-      <span v-if="activeTitle" class="qf__step">
+      <span v-if="build && activeStep >= 0" class="qf__step">
         <span class="qf__dot"></span>
-        正在高亮：{{ activeTitle }}
+        {{ activeStep + 1 }} / {{ build.length }} · {{ stepLabel }}
       </span>
-      <span v-else class="qf__hint">图形随分步讲解联动高亮</span>
+      <span v-else-if="activeTitle" class="qf__step">
+        <span class="qf__dot"></span>
+        {{ activeTitle }}
+      </span>
+      <span v-else class="qf__hint">图形随步骤联动</span>
     </figcaption>
 
     <ul v-if="spec.legend?.length" class="qf__legend">
@@ -534,8 +751,33 @@ function pointsAttr(list: FigureVec[]) {
   opacity: 0.32;
 }
 
+.el.is-dim--soft {
+  opacity: 0.5;
+}
+
+/* 当前步高亮：橙色描边脉冲，视线自然落到本步线段/角上 */
 .el.is-active {
-  filter: drop-shadow(0 0 6px rgba(255, 138, 61, 0.35));
+  animation: qf-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes qf-pulse {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 1px rgba(255, 138, 61, 0.45));
+  }
+  50% {
+    filter: drop-shadow(0 0 7px rgba(255, 138, 61, 0.75));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el {
+    transition: none;
+  }
+  .el.is-active {
+    animation: none;
+    filter: drop-shadow(0 0 3px rgba(255, 138, 61, 0.55));
+  }
 }
 
 .lbl {

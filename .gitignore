@@ -12,5 +12,6 @@ __pycache__/
 .env.local
 .env.*.local
 
-# 本地截图目录
+# 本地截图与 agent 附件目录
 .trae/screenshots/
+.trae/attachments/

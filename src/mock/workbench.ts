@@ -15,6 +15,113 @@ const FACE_BLUE = '#3f5bff'
 const FACE_ORANGE = '#ff8a3d'
 
 /* ------------------------------------------------------------------ */
+/* 0. 平面几何：等腰三角形三线合一（分步生长演示）                       */
+/*    题目原图 → 证明底角相等 → 作中线 → 逐段高亮 → 出直角 → 结论        */
+/* ------------------------------------------------------------------ */
+const isoThreeLines: WorkbenchQuestion = {
+  id: 'wb-iso-bisect',
+  category: '平面几何',
+  title: '等腰三角形三线合一',
+  stem: '在 $\\triangle ABC$ 中，$AB=AC=5$，$BC=6$，$D$ 为 $BC$ 的中点。求证：$AD\\perp BC$。',
+  answer: '$AD\\perp BC$',
+  difficulty: 1,
+  capability: '二维模型 · 逐元素生长 / 虚线辅助线 / 逐段高亮',
+  keywords: ['等腰', '三线合一', '中线', '中点', '垂直', '全等', '三角形', '证明', '底角'],
+  steps: [
+    { title: '第 1 步：原图', body: '', tex: 'AB=AC=5,\\ BC=6' },
+    { title: '第 2 步：底角相等', body: '', tex: '\\because AB=AC\\ \\therefore \\angle B=\\angle C' },
+    { title: '第 3 步：作中线', body: '', tex: 'BD=DC=\\dfrac{1}{2}BC=3' },
+    { title: '第 4 步：两边全等', body: '', tex: '\\triangle ABD\\cong\\triangle ACD' },
+    { title: '第 5 步：出现直角', body: '', tex: '\\angle ADB=\\angle ADC=90^\\circ' },
+    { title: '第 6 步：三线合一', body: '', tex: '\\therefore AD\\perp BC' },
+  ],
+  model: {
+    kind: '2d',
+    hint: '每个元素写在 build.reveal 里：切到该步才生长（线段用 stroke-dashoffset 遮罩），build.highlight 负责本步脉冲高亮',
+    spec: {
+      viewBox: { xMin: -1.8, yMin: -0.9, xMax: 7.8, yMax: 4.7 },
+      aspect: 'equal',
+      legend: [
+        { text: '已知', color: '#344054' },
+        { text: '辅助线', color: FACE_ORANGE },
+      ],
+      elements: [
+        {
+          id: 't-abc',
+          type: 'polygon',
+          points: [
+            [0, 0],
+            [6, 0],
+            [3, 4],
+          ],
+          fill: 'rgba(63,91,255,0.07)',
+          color: '#344054',
+        },
+        { id: 's-bc', type: 'segment', from: [0, 0], to: [6, 0], label: '6', labelOffset: [-1.7, -0.44] },
+        { id: 's-ab', type: 'segment', from: [0, 0], to: [3, 4], label: '5', labelOffset: [-0.36, 0.16] },
+        { id: 's-ac', type: 'segment', from: [6, 0], to: [3, 4], label: '5', labelOffset: [0.36, 0.16] },
+        { id: 'p-a', type: 'point', at: [3, 4], label: 'A', labelOffset: [-0.3, 0.3] },
+        { id: 'p-b', type: 'point', at: [0, 0], label: 'B', labelOffset: [-0.48, -0.14] },
+        { id: 'p-c', type: 'point', at: [6, 0], label: 'C', labelOffset: [0.36, -0.14] },
+        /* 第 2 步：两个底角弧线（同一个半径 = 两角相等） */
+        { id: 'a-b', type: 'angle', vertex: [0, 0], from: [3, 4], to: [6, 0], radius: 0.9, color: '#3f5bff' },
+        { id: 'a-c', type: 'angle', vertex: [6, 0], from: [3, 4], to: [0, 0], radius: 0.9, color: '#3f5bff' },
+        /* 第 3 步：中点记号 + 辅助线 AD */
+        { id: 'm-d', type: 'midpoint', from: [0, 0], to: [6, 0], label: 'D', labelOffset: [0.3, -0.46], color: FACE_ORANGE },
+        { id: 's-ad', type: 'segment', from: [3, 4], to: [3, 0], dashed: true, color: FACE_ORANGE },
+        /* 第 4 步：底边两段的高亮覆盖线，逐段出现 */
+        { id: 'h-bd', type: 'segment', from: [0, 0], to: [3, 0], color: FACE_ORANGE, width: 3.4 },
+        { id: 'h-dc', type: 'segment', from: [3, 0], to: [6, 0], color: FACE_ORANGE, width: 3.4 },
+        /* 第 5 步：直角符号 */
+        { id: 'a-right', type: 'angle', vertex: [3, 0], from: [3, 4], to: [6, 0], right: true, radius: 0.5, color: FACE_ORANGE },
+        /* 第 6 步：顶角被平分（两条等半径弧线） */
+        { id: 'a-bad', type: 'angle', vertex: [3, 4], from: [0, 0], to: [3, 0], radius: 1, color: FACE_ORANGE },
+        { id: 'a-cad', type: 'angle', vertex: [3, 4], from: [3, 0], to: [6, 0], radius: 1, color: FACE_ORANGE },
+      ],
+      build: [
+        {
+          label: '原图',
+          reveal: [],
+          highlight: ['t-abc', 's-ab', 's-ac', 's-bc', 'p-a', 'p-b', 'p-c'],
+          tex: 'AB=AC=5,\\ BC=6',
+        },
+        {
+          label: '底角相等',
+          reveal: ['a-b', 'a-c'],
+          highlight: ['a-b', 'a-c', 's-ab', 's-ac'],
+          tex: '\\because AB=AC\\ \\therefore \\angle B=\\angle C',
+        },
+        {
+          label: '作中线',
+          reveal: ['m-d', 's-ad'],
+          highlight: ['m-d', 's-ad', 's-bc'],
+          tex: 'BD=DC=\\dfrac{1}{2}BC=3',
+        },
+        {
+          label: '两边全等',
+          reveal: ['h-bd', 'h-dc'],
+          highlight: ['h-bd', 'h-dc', 's-ab', 's-ac', 's-ad'],
+          tex: '\\triangle ABD\\cong\\triangle ACD',
+        },
+        {
+          label: '出现直角',
+          reveal: ['a-right'],
+          highlight: ['a-right', 's-ad', 'h-bd'],
+          tex: '\\angle ADB=\\angle ADC=90^\\circ',
+        },
+        {
+          label: '三线合一',
+          reveal: ['a-bad', 'a-cad'],
+          highlight: ['a-right', 's-ad', 'a-bad', 'a-cad'],
+          tex: '\\therefore AD\\perp BC',
+        },
+      ],
+    },
+  },
+}
+
+
+/* ------------------------------------------------------------------ */
 /* 1. 立体几何：正方体截面                                              */
 /* ------------------------------------------------------------------ */
 const cubeSection: WorkbenchQuestion = {
@@ -326,11 +433,26 @@ const quadraticVertex: WorkbenchQuestion = {
 
 /** 预置题目（题目卡片与关键词匹配都基于这份列表） */
 export const workbenchQuestions: WorkbenchQuestion[] = [
+  isoThreeLines,
   cubeSection,
   pyramidVolume,
   isoTriangle,
   quadraticVertex,
 ]
+
+/**
+ * 对话里的「步骤号 + 公式」列表：只有分步生长型题图才有，
+ * 数据来自 figure.build，与左侧步骤一一对应。
+ */
+export function stepFormulasOf(question: WorkbenchQuestion) {
+  if (question.model.kind !== '2d') return undefined
+  const build = question.model.spec.build
+  if (!build?.length) return undefined
+  return build.map((step, index) => ({
+    label: step.label ?? `第 ${index + 1} 步`,
+    tex: step.tex ?? question.steps[index]?.tex ?? '',
+  }))
+}
 
 export function findWorkbenchQuestion(id: string | null | undefined) {
   if (!id) return workbenchQuestions[0]
@@ -367,6 +489,8 @@ export function matchWorkbenchQuestion(input: string) {
 
 /** 构造 Agent 的解题回复（纯文本模板，支持 $...$ 公式） */
 export function buildAgentStepsMessage(question: WorkbenchQuestion) {
+  // 分步生长题：正文留空，对话里只由 stepFormulas 列出步骤号与公式
+  if (stepFormulasOf(question)) return ''
   return [
     `已建模：${question.category} · ${question.title}。`,
     `答案：${question.answer}`,
